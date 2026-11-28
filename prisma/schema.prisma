@@ -110,6 +110,7 @@ model CollectionMedia {
   collectionId String
   mediaItemId  String
   displayOrder Int      @default(0)
+  isRecommended Boolean @default(false)
   addedAt      DateTime @default(now())
   collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
   mediaItem    MediaItem  @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)

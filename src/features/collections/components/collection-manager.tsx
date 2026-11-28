@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { useFormStatus } from "react-dom";
 import {
   addMediaToCollection,
   createCollection,
@@ -9,6 +10,7 @@ import {
   removeMediaFromCollection,
   reorderCollectionMedia,
   searchCollectionMedia,
+  setMediaRecommended,
   updateCollection,
 } from "@/features/collections/actions";
 import { GenreMultiselect } from "@/features/collections/components/genre-multiselect";
@@ -36,6 +38,7 @@ type ManagerMedia = {
   displayOrder: number;
   seasonCount: number | null;
   seasonGroups: SeasonGroup[];
+  isRecommended: boolean;
 };
 
 type SeasonGroup = {
@@ -449,6 +452,30 @@ function ManagedCollection({
                     onChanged={() => router.refresh()}
                   />
                 ) : null}
+                {isFirstGroup ? (
+                  <form
+                    action={(formData) =>
+                      handleMutation(setMediaRecommended, formData)
+                    }
+                  >
+                    <input
+                      type="hidden"
+                      name="collectionId"
+                      value={collection.id}
+                    />
+                    <input
+                      type="hidden"
+                      name="mediaItemId"
+                      value={entry.mediaItemId}
+                    />
+                    <input
+                      type="hidden"
+                      name="recommended"
+                      value={String(!media.isRecommended)}
+                    />
+                    <RecommendButton recommended={media.isRecommended} />
+                  </form>
+                ) : null}
                 <Button
                   type="button"
                   size="sm"
@@ -515,6 +542,22 @@ function ManagedCollection({
         </form>
       </CardContent>
     </Card>
+  );
+}
+
+function RecommendButton({ recommended }: { recommended: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button
+      type="submit"
+      size="sm"
+      variant={recommended ? "default" : "outline"}
+      aria-pressed={recommended}
+      aria-busy={pending}
+      disabled={pending}
+    >
+      {recommended ? "Recommended" : "Recommend"}
+    </Button>
   );
 }
 

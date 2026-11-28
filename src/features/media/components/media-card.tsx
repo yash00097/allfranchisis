@@ -19,9 +19,15 @@ type MediaCardProps = {
   collectionSlug?: string;
   /** 1-based position in the collection's watch order. */
   position?: number;
+  recommended?: boolean;
 };
 
-export function MediaCard({ media, position, collectionSlug }: MediaCardProps) {
+export function MediaCard({
+  media,
+  position,
+  collectionSlug,
+  recommended,
+}: MediaCardProps) {
   const year = media.releaseDate?.getUTCFullYear();
   const path = `/media/${media.mediaType.toLowerCase()}/${media.tmdbId}`;
   const meta = [
@@ -36,7 +42,7 @@ export function MediaCard({ media, position, collectionSlug }: MediaCardProps) {
       href={collectionSlug ? `/collections/${collectionSlug}${path}` : path}
       className="group flex flex-col gap-3 outline-none"
     >
-      <div className="aspect-2/3 overflow-hidden bg-muted ring-1 ring-foreground/10 transition-[box-shadow] group-hover:ring-foreground/40 group-focus-visible:ring-2 group-focus-visible:ring-ring">
+      <div className="relative aspect-2/3 overflow-hidden bg-muted ring-1 ring-foreground/10 transition-[box-shadow] group-hover:ring-foreground/40 group-focus-visible:ring-2 group-focus-visible:ring-ring">
         {media.posterPath ? (
           <img
             src={tmdbImage(media.posterPath, "w500") ?? undefined}
@@ -54,6 +60,11 @@ export function MediaCard({ media, position, collectionSlug }: MediaCardProps) {
             No poster image
           </div>
         )}
+        {recommended ? (
+          <span className="absolute top-2 left-2 bg-primary px-1.5 py-0.5 text-[11px] font-medium text-primary-foreground">
+            Recommended
+          </span>
+        ) : null}
       </div>
       <div className="flex flex-col gap-1">
         <h2 className="line-clamp-2 font-heading leading-snug font-medium transition-colors group-hover:text-primary">

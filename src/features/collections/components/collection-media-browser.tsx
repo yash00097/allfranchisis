@@ -1,7 +1,6 @@
 "use client";
 
-import { cn } from "cn";
-import { ArrowDownAZ, CalendarDays, ListOrdered, Star } from "lucide-react";
+import { CalendarDays, ListOrdered, Star } from "lucide-react";
 import { useMemo, useState } from "react";
 import { MediaCard } from "@/features/media/components/media-card";
 import type { MediaType } from "@/generated/prisma/client";
@@ -12,9 +11,17 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const filters = [
   { value: "ALL", label: "All" },
+  { value: "RECOMMENDED", label: "Recommended" },
   { value: "MOVIE", label: "Movies" },
   { value: "TV", label: "TV shows" },
   { value: "ANIMATED_MOVIE", label: "Animated movies" },
@@ -23,9 +30,8 @@ const filters = [
 
 const sorts = [
   { value: "ORDER", label: "Collection order", icon: ListOrdered },
-  { value: "ALPHABETICAL", label: "Sort alphabetically", icon: ArrowDownAZ },
-  { value: "RELEASE", label: "Sort by release date", icon: CalendarDays },
-  { value: "RATING", label: "Sort by TMDB rating", icon: Star },
+  { value: "RELEASE", label: "Release date", icon: CalendarDays },
+  { value: "RATING", label: "TMDB rating", icon: Star },
 ] as const;
 
 type Filter = (typeof filters)[number]["value"];
@@ -43,6 +49,7 @@ type Media = {
   releaseDate: Date | null;
   voteAverage: number | null;
   isAnimated: boolean;
+  isRecommended: boolean;
 };
 
 export function CollectionMediaBrowser({
@@ -62,6 +69,7 @@ export function CollectionMediaBrowser({
   const visibleMedia = useMemo(() => {
     const filtered = media.filter((item) => {
       if (filter === "ALL") return true;
+      if (filter === "RECOMMENDED") return item.isRecommended;
       if (filter === "MOVIE") return item.mediaType === "MOVIE";
       if (filter === "TV") return item.mediaType === "TV";
       if (filter === "ANIMATED_MOVIE")
@@ -70,7 +78,6 @@ export function CollectionMediaBrowser({
     });
 
     return [...filtered].sort((left, right) => {
-      if (sort === "ALPHABETICAL") return left.title.localeCompare(right.title);
       if (sort === "RELEASE")
         return (
           (right.releaseDate?.getTime() ?? 0) -
@@ -103,30 +110,33 @@ export function CollectionMediaBrowser({
             </Button>
           ))}
         </div>
-        <div
-          className="flex flex-wrap gap-1"
-          role="group"
-          aria-label="Sort media"
+        <Select
+          value={sort}
+          onValueChange={(value) => value && setSort(value as Sort)}
         >
-          {sorts.map(({ value, label, icon: Icon }) => (
-            <Button
-              key={value}
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={label}
-              aria-pressed={sort === value}
-              title={label}
-              onClick={() => setSort(value)}
-              className={cn(
-                "text-muted-foreground",
-                sort === value && "bg-muted text-foreground",
-              )}
-            >
-              <Icon />
-            </Button>
-          ))}
-        </div>
+          <SelectTrigger aria-label="Sort media" className="min-w-44">
+            <SelectValue>
+              {(value: Sort) => {
+                const { label, icon: Icon } =
+                  sorts.find((option) => option.value === value) ?? sorts[0];
+                return (
+                  <>
+                    <Icon className="text-muted-foreground" />
+                    {label}
+                  </>
+                );
+              }}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent align="end" alignItemWithTrigger={false}>
+            {sorts.map(({ value, label, icon: Icon }) => (
+              <SelectItem key={value} value={value}>
+                <Icon className="text-muted-foreground" />
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       {visibleMedia.length ? (
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4 xl:grid-cols-5">
@@ -136,14 +146,23 @@ export function CollectionMediaBrowser({
               media={item}
               position={positions.get(item.displayKey)}
               collectionSlug={collectionSlug}
+              recommended={item.isRecommended && filter !== "RECOMMENDED"}
             />
           ))}
         </div>
       ) : (
         <Empty className="min-h-64 border border-foreground/10">
           <EmptyHeader>
-            <EmptyTitle>No titles match this filter</EmptyTitle>
-            <EmptyDescription>Try another media type.</EmptyDescription>
+            <EmptyTitle>
+              {filter === "RECOMMENDED"
+                ? "No recommended titles yet"
+                : "No titles match this filter"}
+            </EmptyTitle>
+            <EmptyDescription>
+              {filter === "RECOMMENDED"
+                ? "Recommendations for this collection will appear here."
+                : "Try another media type."}
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
       )}

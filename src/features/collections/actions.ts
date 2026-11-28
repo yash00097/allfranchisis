@@ -448,6 +448,21 @@ export async function removeMediaFromCollection(formData: FormData) {
   revalidatePath("/dashboard/collections");
 }
 
+export async function setMediaRecommended(formData: FormData) {
+  await requireCollectionManager();
+  const collectionId = text(formData, "collectionId");
+  const mediaItemId = text(formData, "mediaItemId");
+  const recommended = text(formData, "recommended");
+  if (recommended !== "true" && recommended !== "false") return;
+  await getPrismaClient().collectionMedia.update({
+    where: { collectionId_mediaItemId: { collectionId, mediaItemId } },
+    data: { isRecommended: recommended === "true" },
+  });
+  invalidateCollections();
+  revalidatePath("/collections");
+  revalidatePath("/dashboard/collections");
+}
+
 export async function reorderCollectionMedia(formData: FormData) {
   await requireCollectionManager();
   const collectionId = text(formData, "collectionId");

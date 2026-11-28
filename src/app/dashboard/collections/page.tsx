@@ -56,13 +56,14 @@ export default async function ManageCollectionsPage() {
           coverImageUrl: collection.coverImageUrl,
           backdropUrl: collection.backdropUrl,
           media: collection.media.map(
-            ({ mediaItem, displayOrder, seasonGroups }) => ({
+            ({ mediaItem, displayOrder, seasonGroups, isRecommended }) => ({
               id: mediaItem.id,
               tmdbId: mediaItem.tmdbId,
               mediaType: mediaItem.mediaType,
               title: mediaItem.title,
               posterPath: mediaItem.posterPath,
               displayOrder,
+              isRecommended,
               seasonCount: mediaItem.seasonCount,
               seasonGroups: seasonGroups.map((group) => ({
                 id: group.id,

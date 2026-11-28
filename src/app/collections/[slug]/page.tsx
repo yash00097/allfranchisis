@@ -67,12 +67,13 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
     : [null, false, false];
 
   const media = collection.media
-    .flatMap(({ mediaItem, displayOrder, seasonGroups }) =>
+    .flatMap(({ mediaItem, displayOrder, seasonGroups, isRecommended }) =>
       seasonGroups.length
         ? seasonGroups.map((group) => ({
             ...mediaItem,
             displayKey: `group:${group.id}`,
             displayOrder: group.displayOrder,
+            isRecommended: Boolean(isRecommended),
             seasonLabel:
               group.seasons.length === 1
                 ? group.seasons[0].seasonNumber === 0
@@ -89,6 +90,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
               ...mediaItem,
               displayKey: `media:${mediaItem.id}`,
               displayOrder,
+              isRecommended: Boolean(isRecommended),
               seasonLabel: "",
             },
           ],

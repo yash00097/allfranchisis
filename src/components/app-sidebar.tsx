@@ -54,6 +54,26 @@ export function AppSidebar({
     canManage: canManageCollections,
   });
 
+  const aboutLink = (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          size="sm"
+          isActive={isNavItemActive(pathname, "/about")}
+          tooltip="About & Credits"
+          className="text-sidebar-foreground/70"
+          render={<Link href="/about" />}
+          onClick={() => {
+            if (isMobile) setOpenMobile(false);
+          }}
+        >
+          <Info />
+          <span>About & Credits</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
@@ -150,24 +170,8 @@ export function AppSidebar({
         ))}
       </SidebarContent>
       <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              size="sm"
-              isActive={isNavItemActive(pathname, "/about")}
-              tooltip="About & Credits"
-              className="text-sidebar-foreground/70"
-              render={<Link href="/about" />}
-              onClick={() => {
-                if (isMobile) setOpenMobile(false);
-              }}
-            >
-              <Info />
-              <span>About & Credits</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
         <Show when="signed-in">
+          {aboutLink}
           <div className="flex items-center gap-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-0">
             {/* Clerk's popover carries "Manage account" and "Sign out". */}
             <UserButton
@@ -206,7 +210,10 @@ export function AppSidebar({
               </SignUpButton>
             </SidebarMenuItem>
           </SidebarMenu>
-          <div className="flex justify-end px-1 pb-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          <div className="flex items-center gap-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-0">
+            <div className="min-w-0 flex-1 group-data-[collapsible=icon]:flex-none">
+              {aboutLink}
+            </div>
             <ThemeToggle />
           </div>
         </Show>
