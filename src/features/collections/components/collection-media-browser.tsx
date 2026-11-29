@@ -97,18 +97,24 @@ export function CollectionMediaBrowser({
           role="group"
           aria-label="Media type filters"
         >
-          {filters.map((option) => (
-            <Button
-              key={option.value}
-              type="button"
-              variant={filter === option.value ? "default" : "outline"}
-              size="sm"
-              aria-pressed={filter === option.value}
-              onClick={() => setFilter(option.value)}
-            >
-              {option.label}
-            </Button>
-          ))}
+          {filters
+            .filter(
+              (option) =>
+                option.value !== "RECOMMENDED" ||
+                media.some((item) => item.isRecommended),
+            )
+            .map((option) => (
+              <Button
+                key={option.value}
+                type="button"
+                variant={filter === option.value ? "default" : "outline"}
+                size="sm"
+                aria-pressed={filter === option.value}
+                onClick={() => setFilter(option.value)}
+              >
+                {option.label}
+              </Button>
+            ))}
         </div>
         <Select
           value={sort}
@@ -153,16 +159,8 @@ export function CollectionMediaBrowser({
       ) : (
         <Empty className="min-h-64 border border-foreground/10">
           <EmptyHeader>
-            <EmptyTitle>
-              {filter === "RECOMMENDED"
-                ? "No recommended titles yet"
-                : "No titles match this filter"}
-            </EmptyTitle>
-            <EmptyDescription>
-              {filter === "RECOMMENDED"
-                ? "Recommendations for this collection will appear here."
-                : "Try another media type."}
-            </EmptyDescription>
+            <EmptyTitle>No titles match this filter</EmptyTitle>
+            <EmptyDescription>Try another media type.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       )}
