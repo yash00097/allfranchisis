@@ -249,6 +249,7 @@ export async function addMediaToCollection(formData: FormData) {
     update: {},
     create: { collectionId, mediaItemId: mediaItem.id, displayOrder: existing },
   });
+  await touchCollection(collectionId);
   invalidateCollections();
   revalidatePath("/collections");
   revalidatePath("/favorites");
@@ -350,6 +351,7 @@ export async function saveSeasonSeparation(formData: FormData) {
     });
   });
 
+  await touchCollection(collectionId);
   invalidateCollections();
   revalidatePath("/collections");
   revalidatePath("/favorites");
@@ -412,6 +414,7 @@ export async function refreshTvSeasonSeparation(formData: FormData) {
           updatedAt: new Date(),
         },
       }),
+      touchCollection(collectionId),
     ]);
   } else {
     await prisma.mediaItem.update({
@@ -434,6 +437,14 @@ export async function refreshTvSeasonSeparation(formData: FormData) {
   };
 }
 
+// Discovery's "Recently added & updated" row sorts by Collection.updatedAt; join writes don't touch it.
+function touchCollection(id: string) {
+  return getPrismaClient().collection.update({
+    where: { id },
+    data: { updatedAt: new Date() },
+  });
+}
+
 export async function removeMediaFromCollection(formData: FormData) {
   await requireCollectionManager();
   const collectionId = text(formData, "collectionId");
@@ -441,6 +452,7 @@ export async function removeMediaFromCollection(formData: FormData) {
   await getPrismaClient().collectionMedia.delete({
     where: { collectionId_mediaItemId: { collectionId, mediaItemId } },
   });
+  await touchCollection(collectionId);
   invalidateCollections();
   revalidatePath("/collections");
   revalidatePath("/favorites");
@@ -458,6 +470,7 @@ export async function setMediaRecommended(formData: FormData) {
     where: { collectionId_mediaItemId: { collectionId, mediaItemId } },
     data: { isRecommended: recommended === "true" },
   });
+  await touchCollection(collectionId);
   invalidateCollections();
   revalidatePath("/collections");
   revalidatePath("/dashboard/collections");
@@ -506,6 +519,7 @@ export async function reorderCollectionMedia(formData: FormData) {
     },
     { maxWait: 10_000, timeout: 20_000 },
   );
+  await touchCollection(collectionId);
   invalidateCollections();
   revalidatePath("/collections");
   revalidatePath("/favorites");
