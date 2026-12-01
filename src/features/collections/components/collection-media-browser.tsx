@@ -2,6 +2,12 @@
 
 import { CalendarDays, ListOrdered, Star } from "lucide-react";
 import { useMemo, useState } from "react";
+import { AutoCompleteNotice } from "@/features/library/components/auto-complete-notice";
+import {
+  type AutoCompleteResult,
+  WatchedToggle,
+} from "@/features/library/components/watched-toggle";
+import type { EntryRef } from "@/features/library/progress/rules";
 import { MediaCard } from "@/features/media/components/media-card";
 import type { MediaType } from "@/generated/prisma/client";
 import { Button } from "@/components/ui/button";
@@ -52,15 +58,32 @@ type Media = {
   isRecommended: boolean;
 };
 
+export type WatchTracking = {
+  watchedKeys: string[];
+  inScopeKeys: string[];
+  entryRefs: Record<string, EntryRef>;
+};
+
 export function CollectionMediaBrowser({
   media,
   collectionSlug,
+  tracking,
 }: {
   media: Media[];
   collectionSlug: string;
+  tracking?: WatchTracking;
 }) {
   const [filter, setFilter] = useState<Filter>("ALL");
   const [sort, setSort] = useState<Sort>("ORDER");
+  const [notice, setNotice] = useState<AutoCompleteResult | null>(null);
+  const watched = useMemo(
+    () => new Set(tracking?.watchedKeys),
+    [tracking?.watchedKeys],
+  );
+  const inScope = useMemo(
+    () => new Set(tracking?.inScopeKeys),
+    [tracking?.inScopeKeys],
+  );
   // `media` arrives in watch order, so the index is each title's position in it.
   const positions = useMemo(
     () => new Map(media.map((item, index) => [item.displayKey, index + 1])),
@@ -144,17 +167,40 @@ export function CollectionMediaBrowser({
           </SelectContent>
         </Select>
       </div>
+      <AutoCompleteNotice
+        slug={collectionSlug}
+        notice={notice}
+        onDismiss={() => setNotice(null)}
+      />
       {visibleMedia.length ? (
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4 xl:grid-cols-5">
-          {visibleMedia.map((item) => (
-            <MediaCard
-              key={item.displayKey}
-              media={item}
-              position={positions.get(item.displayKey)}
-              collectionSlug={collectionSlug}
-              recommended={item.isRecommended && filter !== "RECOMMENDED"}
-            />
-          ))}
+          {visibleMedia.map((item) => {
+            const entry = tracking?.entryRefs[item.displayKey];
+            return (
+              <div key={item.displayKey} className="flex flex-col gap-3">
+                <MediaCard
+                  media={item}
+                  position={positions.get(item.displayKey)}
+                  collectionSlug={collectionSlug}
+                  recommended={item.isRecommended && filter !== "RECOMMENDED"}
+                  muted={!!entry && !inScope.has(item.displayKey)}
+                />
+                {entry ? (
+                  <WatchedToggle
+                    slug={collectionSlug}
+                    entry={entry}
+                    title={
+                      item.seasonLabel
+                        ? `${item.title} · ${item.seasonLabel}`
+                        : item.title
+                    }
+                    watched={watched.has(item.displayKey)}
+                    onCompleted={setNotice}
+                  />
+                ) : null}
+              </div>
+            );
+          })}
         </div>
       ) : (
         <Empty className="min-h-64 border border-foreground/10">

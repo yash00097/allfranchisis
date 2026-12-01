@@ -22,6 +22,12 @@ enum WatchStatus {
   WATCHED
 }
 
+enum WatchScope {
+  ALL
+  RECOMMENDED
+  CUSTOM
+}
+
 model User {
   id        String   @id @default(uuid())
   clerkId   String   @unique
@@ -32,6 +38,8 @@ model User {
   collectionStatuses UserCollectionStatus[]
   collectionFavorites UserCollectionFavorite[]
   collectionWatchlist UserCollectionWatchlist[]
+  mediaProgress UserMediaProgress[]
+  collectionPlanItems UserCollectionPlanItem[]
 }
 
 model Collection {
@@ -99,6 +107,7 @@ model MediaItem {
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
   collections   CollectionMedia[]
+  userProgress  UserMediaProgress[]
 
   @@unique([tmdbId, mediaType])
   @@index([mediaType])
@@ -115,6 +124,7 @@ model CollectionMedia {
   collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
   mediaItem    MediaItem  @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
   seasonGroups CollectionMediaSeasonGroup[]
+  userPlanItems UserCollectionPlanItem[]
 
   @@id([collectionId, mediaItemId])
   @@index([collectionId, displayOrder])
@@ -150,6 +160,7 @@ model UserCollectionStatus {
   userId       String
   collectionId String
   status       WatchStatus
+  scope        WatchScope @default(ALL)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -182,4 +193,28 @@ model UserCollectionWatchlist {
   @@id([userId, collectionId])
   @@index([userId, createdAt])
   @@index([collectionId])
+}
+
+model UserMediaProgress {
+  userId       String
+  mediaItemId  String
+  seasonNumber Int
+  watchedAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaItem    MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+
+  @@id([userId, mediaItemId, seasonNumber])
+  @@index([mediaItemId])
+}
+
+model UserCollectionPlanItem {
+  userId          String
+  collectionId    String
+  mediaItemId     String
+  seasonNumber    Int
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collectionMedia CollectionMedia @relation(fields: [collectionId, mediaItemId], references: [collectionId, mediaItemId], onDelete: Cascade)
+
+  @@id([userId, collectionId, mediaItemId, seasonNumber])
+  @@index([collectionId, mediaItemId])
 }

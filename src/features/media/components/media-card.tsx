@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import Link from "next/link";
 import { tmdbImage, tmdbSrcSet } from "@/lib/tmdb/images";
 import type { MediaType } from "@/generated/prisma/client";
@@ -20,6 +21,8 @@ type MediaCardProps = {
   /** 1-based position in the collection's watch order. */
   position?: number;
   recommended?: boolean;
+  /** Dims entries outside the viewer's watch plan. */
+  muted?: boolean;
 };
 
 export function MediaCard({
@@ -27,6 +30,7 @@ export function MediaCard({
   position,
   collectionSlug,
   recommended,
+  muted,
 }: MediaCardProps) {
   const year = media.releaseDate?.getUTCFullYear();
   const path = `/media/${media.mediaType.toLowerCase()}/${media.tmdbId}`;
@@ -40,7 +44,10 @@ export function MediaCard({
   return (
     <Link
       href={collectionSlug ? `/collections/${collectionSlug}${path}` : path}
-      className="group flex flex-col gap-3 outline-none"
+      className={cn(
+        "group flex flex-col gap-3 outline-none",
+        muted && "opacity-50",
+      )}
     >
       <div className="relative aspect-2/3 overflow-hidden bg-muted ring-1 ring-foreground/10 transition-[box-shadow] group-hover:ring-foreground/40 group-focus-visible:ring-2 group-focus-visible:ring-ring">
         {media.posterPath ? (

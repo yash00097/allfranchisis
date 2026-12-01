@@ -3,7 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CollectionFavoriteButton } from "@/features/library/components/collection-favorite-button";
-import { CollectionMediaBrowser } from "@/features/collections/components/collection-media-browser";
+import {
+  CollectionMediaBrowser,
+  type WatchTracking,
+} from "@/features/collections/components/collection-media-browser";
 import { CollectionShareButton } from "@/features/collections/components/collection-share-button";
 import { CollectionStatusControl } from "@/features/library/components/collection-status-control";
 import { CollectionWatchlistButton } from "@/features/library/components/collection-watchlist-button";
@@ -14,6 +17,18 @@ import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { resolveImage, tmdbImage, tmdbSrcSet } from "@/lib/tmdb";
 import { getCollectionStatus } from "@/features/library/watch-status/queries";
 import { getCollectionWatchlisted } from "@/features/library/watchlist/queries";
+import { Progress } from "@/components/ui/progress";
+import {
+  type PlanOption,
+  WatchPlanDialog,
+} from "@/features/library/components/watch-plan-dialog";
+import { getWatchTracking } from "@/features/library/progress/queries";
+import {
+  buildEntries,
+  formatSeasonLabel,
+  summarizeProgress,
+  type WatchEntry,
+} from "@/features/library/progress/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +70,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
   ]);
   if (!collection) notFound();
 
+  const entries = buildEntries(collection.media);
   const [viewerStatus, isFavorite, isWatchlisted] = user
     ? await Promise.all([
         getCollectionStatus({ userId: user.id, collectionId: collection.id }),
@@ -66,6 +82,35 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
       ])
     : [null, false, false];
 
+  // D11: tracking exists only while the viewer has a status for this collection.
+  const tracking =
+    user && viewerStatus
+      ? await getWatchTracking({
+          userId: user.id,
+          collectionId: collection.id,
+          mediaItemIds: collection.media.map(({ mediaItemId }) => mediaItemId),
+        })
+      : null;
+  const watchScope = tracking?.scope ?? null;
+  const progress = tracking
+    ? summarizeProgress({ entries, ...tracking })
+    : null;
+  const titles = new Map(
+    collection.media.map(({ mediaItem }) => [mediaItem.id, mediaItem.title]),
+  );
+  const planOptions: PlanOption[] = user
+    ? entries.map(({ key, mediaItemId, seasonNumbers, isRecommended }) => ({
+        key,
+        mediaItemId,
+        seasonNumbers,
+        isRecommended,
+        title: titles.get(mediaItemId) ?? "",
+        seasonLabel: seasonNumbers?.length
+          ? formatSeasonLabel(seasonNumbers)
+          : null,
+      }))
+    : [];
+
   const media = collection.media
     .flatMap(({ mediaItem, displayOrder, seasonGroups, isRecommended }) =>
       seasonGroups.length
@@ -74,16 +119,9 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
             displayKey: `group:${group.id}`,
             displayOrder: group.displayOrder,
             isRecommended: Boolean(isRecommended),
-            seasonLabel:
-              group.seasons.length === 1
-                ? group.seasons[0].seasonNumber === 0
-                  ? "Specials"
-                  : `Season ${group.seasons[0].seasonNumber}`
-                : `Seasons ${Math.min(
-                    ...group.seasons.map((season) => season.seasonNumber),
-                  )}-${Math.max(
-                    ...group.seasons.map((season) => season.seasonNumber),
-                  )}`,
+            seasonLabel: group.seasons.length
+              ? formatSeasonLabel(group.seasons.map((s) => s.seasonNumber))
+              : "",
           }))
         : [
             {
@@ -96,6 +134,27 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
           ],
     )
     .sort((left, right) => left.displayOrder - right.displayOrder);
+  const displayKeyOf = ({ groupId, mediaItemId }: WatchEntry) =>
+    groupId ? `group:${groupId}` : `media:${mediaItemId}`;
+  const watchTracking: WatchTracking | undefined = progress
+    ? {
+        watchedKeys: entries
+          .filter(({ key }) => progress.doneKeys.has(key))
+          .map(displayKeyOf),
+        inScopeKeys: entries
+          .filter(({ key }) => progress.inScopeKeys.has(key))
+          .map(displayKeyOf),
+        entryRefs: Object.fromEntries(
+          entries.map((entry) => [
+            displayKeyOf(entry),
+            {
+              mediaItemId: entry.mediaItemId,
+              seasonNumbers: entry.seasonNumbers,
+            },
+          ]),
+        ),
+      }
+    : undefined;
   const movies = media.filter((item) => item.mediaType === "MOVIE").length;
   const shows = media.filter((item) => item.mediaType === "TV").length;
   const plural = (count: number, word: string) =>
@@ -146,6 +205,34 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
               <p className="font-mono text-sm text-muted-foreground tabular-nums">
                 {meta.join(" · ")}
               </p>
+              {progress ? (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  {progress.total ? (
+                    <>
+                      <span className="font-mono text-sm tabular-nums">
+                        {progress.done} / {progress.total}
+                      </span>
+                      <Progress
+                        aria-label="Watch progress"
+                        value={progress.done}
+                        max={progress.total}
+                        className="w-48"
+                      />
+                    </>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">
+                      No titles in your plan
+                    </span>
+                  )}
+                  <WatchPlanDialog
+                    slug={collection.slug}
+                    options={planOptions}
+                    scope={watchScope}
+                    selectedKeys={[...progress.inScopeKeys]}
+                    trigger="edit"
+                  />
+                </div>
+              ) : null}
               <h1 className="font-heading text-4xl font-medium tracking-tight lg:text-6xl">
                 {collection.name}
               </h1>
@@ -165,6 +252,9 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
                 slug={collection.slug}
                 status={viewerStatus}
                 isSignedIn={user !== null}
+                options={planOptions}
+                scope={watchScope}
+                selectedKeys={progress ? [...progress.inScopeKeys] : []}
               />
               <div className="flex items-start gap-2">
                 {user ? (
@@ -192,6 +282,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
           <CollectionMediaBrowser
             media={media}
             collectionSlug={collection.slug}
+            tracking={watchTracking}
           />
         ) : (
           <p className="border border-foreground/10 p-8 text-center text-muted-foreground">

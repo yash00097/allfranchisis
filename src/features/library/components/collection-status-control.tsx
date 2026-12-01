@@ -3,7 +3,11 @@ import { cn } from "cn";
 import { setCollectionStatus } from "@/features/library/actions";
 import { buttonVariants } from "@/components/ui/button";
 import {
-  WATCH_STATUSES,
+  type PlanOption,
+  WatchPlanDialog,
+} from "@/features/library/components/watch-plan-dialog";
+import type { WatchScope } from "@/features/library/progress/rules";
+import {
   WATCH_STATUS_LABELS,
   type WatchStatus,
 } from "@/features/library/watch-status/types";
@@ -12,12 +16,18 @@ type CollectionStatusControlProps = {
   slug: string;
   status: WatchStatus | null;
   isSignedIn: boolean;
+  options: PlanOption[];
+  scope: WatchScope | null;
+  selectedKeys: string[];
 };
 
 export function CollectionStatusControl({
   slug,
   status,
   isSignedIn,
+  options,
+  scope,
+  selectedKeys,
 }: CollectionStatusControlProps) {
   if (!isSignedIn) {
     return (
@@ -36,43 +46,50 @@ export function CollectionStatusControl({
   }
 
   return (
-    <form
-      action={setCollectionStatus}
-      aria-label="Watch status"
-      className="flex flex-wrap items-center gap-2"
-    >
-      <input type="hidden" name="slug" value={slug} />
-      {WATCH_STATUSES.map((value) => (
+    <div className="flex flex-wrap items-center gap-2">
+      <WatchPlanDialog
+        slug={slug}
+        options={options}
+        scope={scope}
+        selectedKeys={selectedKeys}
+        trigger="start"
+        pressed={status === "WATCHING"}
+      />
+      <form
+        action={setCollectionStatus}
+        aria-label="Watch status"
+        className="flex flex-wrap items-center gap-2"
+      >
+        <input type="hidden" name="slug" value={slug} />
         <button
-          key={value}
           type="submit"
           name="status"
-          value={value}
-          aria-pressed={status === value}
+          value="WATCHED"
+          aria-pressed={status === "WATCHED"}
           className={cn(
             buttonVariants({
-              variant: status === value ? "default" : "outline",
+              variant: status === "WATCHED" ? "default" : "outline",
               size: "lg",
             }),
             "h-11 px-4",
           )}
         >
-          {WATCH_STATUS_LABELS[value]}
+          {WATCH_STATUS_LABELS.WATCHED}
         </button>
-      ))}
-      {status ? (
-        <button
-          type="submit"
-          name="status"
-          value="NONE"
-          className={cn(
-            buttonVariants({ variant: "ghost", size: "lg" }),
-            "h-11 px-4 text-muted-foreground",
-          )}
-        >
-          Remove
-        </button>
-      ) : null}
-    </form>
+        {status ? (
+          <button
+            type="submit"
+            name="status"
+            value="NONE"
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "lg" }),
+              "h-11 px-4 text-muted-foreground",
+            )}
+          >
+            Remove
+          </button>
+        ) : null}
+      </form>
+    </div>
   );
 }

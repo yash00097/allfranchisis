@@ -1,10 +1,10 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
-import { revalidatePath, revalidateTag } from "next/cache";
-import { DISCOVERY_TAG } from "@/features/collections/cache";
+import { revalidatePath } from "next/cache";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import { getPrismaClient } from "@/lib/prisma";
+import { revalidateLibrary } from "@/features/library/revalidate";
 import { isWatchStatus } from "@/features/library/watch-status/types";
 
 const CLEAR = "NONE";
@@ -29,9 +29,11 @@ export async function setCollectionStatus(formData: FormData): Promise<void> {
   if (!collection) throw new Error("Collection not found.");
 
   if (status === CLEAR) {
-    await prisma.userCollectionStatus.deleteMany({
-      where: { userId: user.id, collectionId: collection.id },
-    });
+    const key = { userId: user.id, collectionId: collection.id };
+    await prisma.$transaction([
+      prisma.userCollectionStatus.deleteMany({ where: key }),
+      prisma.userCollectionPlanItem.deleteMany({ where: key }),
+    ]);
   } else if (isWatchStatus(status)) {
     const key = { userId: user.id, collectionId: collection.id };
     await prisma.userCollectionStatus.upsert({
@@ -41,14 +43,7 @@ export async function setCollectionStatus(formData: FormData): Promise<void> {
     });
   }
 
-  revalidateTag(DISCOVERY_TAG, { expire: 0 });
-  revalidatePath("/collections");
-  revalidatePath(`/collections/${slug}`);
-  revalidatePath("/watching");
-  revalidatePath("/watched");
-  revalidatePath("/favorites");
-  revalidatePath("/watchlist");
-  revalidatePath("/franchises", "layout");
+  revalidateLibrary([slug]);
 }
 
 export async function setCollectionFavorite(
@@ -85,13 +80,7 @@ export async function setCollectionFavorite(
     return { error: "Could not update favorites. Please try again." };
   }
 
-  revalidateTag(DISCOVERY_TAG, { expire: 0 });
-  revalidatePath("/collections");
-  revalidatePath(`/collections/${slug}`);
-  revalidatePath("/watching");
-  revalidatePath("/watched");
-  revalidatePath("/favorites");
-  revalidatePath("/franchises", "layout");
+  revalidateLibrary([slug]);
   return { error: null };
 }
 
