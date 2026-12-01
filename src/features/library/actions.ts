@@ -4,6 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import { getPrismaClient } from "@/lib/prisma";
+import { buildEntries, planRows } from "@/features/library/progress/rules";
 import { revalidateLibrary } from "@/features/library/revalidate";
 import { isWatchStatus } from "@/features/library/watch-status/types";
 
@@ -24,7 +25,25 @@ export async function setCollectionStatus(formData: FormData): Promise<void> {
   const prisma = getPrismaClient();
   const collection = await prisma.collection.findUnique({
     where: { slug },
-    select: { id: true },
+    select: {
+      id: true,
+      media: {
+        orderBy: { displayOrder: "asc" },
+        select: {
+          mediaItemId: true,
+          displayOrder: true,
+          isRecommended: true,
+          seasonGroups: {
+            orderBy: { displayOrder: "asc" },
+            select: {
+              id: true,
+              displayOrder: true,
+              seasons: { select: { seasonNumber: true } },
+            },
+          },
+        },
+      },
+    },
   });
   if (!collection) throw new Error("Collection not found.");
 
@@ -36,11 +55,29 @@ export async function setCollectionStatus(formData: FormData): Promise<void> {
     ]);
   } else if (isWatchStatus(status)) {
     const key = { userId: user.id, collectionId: collection.id };
-    await prisma.userCollectionStatus.upsert({
-      where: { userId_collectionId: key },
-      update: { status },
-      create: { ...key, status },
-    });
+    if (status === "WATCHED") {
+      // Direct Completed: tick every title in the background, drop any plan, show no toggles.
+      const rows = planRows(buildEntries(collection.media));
+      const data = { status, scope: "ALL", trackProgress: false } as const;
+      await prisma.$transaction([
+        prisma.userCollectionStatus.upsert({
+          where: { userId_collectionId: key },
+          update: data,
+          create: { ...key, ...data },
+        }),
+        prisma.userCollectionPlanItem.deleteMany({ where: key }),
+        prisma.userMediaProgress.createMany({
+          data: rows.map((row) => ({ userId: user.id, ...row })),
+          skipDuplicates: true,
+        }),
+      ]);
+    } else {
+      await prisma.userCollectionStatus.upsert({
+        where: { userId_collectionId: key },
+        update: { status },
+        create: { ...key, status },
+      });
+    }
   }
 
   revalidateLibrary([slug]);

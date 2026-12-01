@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { Check } from "lucide-react";
+import { Check, Circle } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { setEntryWatched } from "@/features/library/progress/actions";
@@ -46,27 +46,30 @@ export function WatchedToggle({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="absolute top-2 right-2 z-10 flex w-44 max-w-[calc(100%-1rem)] flex-col items-end gap-2">
       <Button
         type="button"
         variant="outline"
+        size="icon"
         className={cn(
-          "h-11 w-full bg-background dark:bg-background dark:hover:bg-muted",
-          watched && "text-primary hover:text-primary",
+          "size-11 bg-background/90 dark:bg-background/90 dark:hover:bg-muted",
+          watched
+            ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90 dark:bg-primary dark:hover:bg-primary/90"
+            : "text-muted-foreground hover:text-foreground",
         )}
         aria-label={`Mark watched: ${title}`}
+        title={watched ? "Watched" : "Mark watched"}
         aria-pressed={watched}
         aria-busy={isPending}
         disabled={isPending}
         onClick={toggle}
       >
-        {watched ? <Check aria-hidden="true" /> : null}
-        {watched ? "Watched" : "Mark watched"}
+        {watched ? <Check aria-hidden="true" /> : <Circle aria-hidden="true" />}
       </Button>
       {error ? (
         <p
           role="alert"
-          className="border bg-background p-2 text-sm text-destructive"
+          className="w-full border bg-background p-2 text-sm text-destructive"
         >
           {error}
         </p>

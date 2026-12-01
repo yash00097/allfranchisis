@@ -22,12 +22,17 @@ export async function getWatchTracking({
   userId: string;
   collectionId: string;
   mediaItemIds: string[];
-}): Promise<{ scope: WatchScope; plan: Set<string>; progress: Set<string> }> {
+}): Promise<{
+  scope: WatchScope;
+  trackProgress: boolean;
+  plan: Set<string>;
+  progress: Set<string>;
+}> {
   const prisma = getPrismaClient();
   const [status, planRows, progressRows] = await Promise.all([
     prisma.userCollectionStatus.findUnique({
       where: { userId_collectionId: { userId, collectionId } },
-      select: { scope: true },
+      select: { scope: true, trackProgress: true },
     }),
     prisma.userCollectionPlanItem.findMany({
       where: { userId, collectionId },
@@ -42,6 +47,7 @@ export async function getWatchTracking({
   ]);
   return {
     scope: status?.scope ?? "ALL",
+    trackProgress: status?.trackProgress ?? false,
     plan: keySet(planRows),
     progress: keySet(progressRows),
   };

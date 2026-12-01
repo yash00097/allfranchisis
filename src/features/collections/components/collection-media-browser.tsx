@@ -177,7 +177,7 @@ export function CollectionMediaBrowser({
           {visibleMedia.map((item) => {
             const entry = tracking?.entryRefs[item.displayKey];
             return (
-              <div key={item.displayKey} className="flex flex-col gap-3">
+              <div key={item.displayKey} className="relative">
                 <MediaCard
                   media={item}
                   position={positions.get(item.displayKey)}
@@ -185,7 +185,7 @@ export function CollectionMediaBrowser({
                   recommended={item.isRecommended && filter !== "RECOMMENDED"}
                   muted={!!entry && !inScope.has(item.displayKey)}
                 />
-                {entry ? (
+                {entry && inScope.has(item.displayKey) ? (
                   <WatchedToggle
                     slug={collectionSlug}
                     entry={entry}

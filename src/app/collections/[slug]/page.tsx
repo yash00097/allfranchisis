@@ -95,6 +95,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
   const progress = tracking
     ? summarizeProgress({ entries, ...tracking })
     : null;
+  const quickCompleted = viewerStatus === "WATCHED" && !tracking?.trackProgress;
   const titles = new Map(
     collection.media.map(({ mediaItem }) => [mediaItem.id, mediaItem.title]),
   );
@@ -136,25 +137,26 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
     .sort((left, right) => left.displayOrder - right.displayOrder);
   const displayKeyOf = ({ groupId, mediaItemId }: WatchEntry) =>
     groupId ? `group:${groupId}` : `media:${mediaItemId}`;
-  const watchTracking: WatchTracking | undefined = progress
-    ? {
-        watchedKeys: entries
-          .filter(({ key }) => progress.doneKeys.has(key))
-          .map(displayKeyOf),
-        inScopeKeys: entries
-          .filter(({ key }) => progress.inScopeKeys.has(key))
-          .map(displayKeyOf),
-        entryRefs: Object.fromEntries(
-          entries.map((entry) => [
-            displayKeyOf(entry),
-            {
-              mediaItemId: entry.mediaItemId,
-              seasonNumbers: entry.seasonNumbers,
-            },
-          ]),
-        ),
-      }
-    : undefined;
+  const watchTracking: WatchTracking | undefined =
+    progress && !quickCompleted
+      ? {
+          watchedKeys: entries
+            .filter(({ key }) => progress.doneKeys.has(key))
+            .map(displayKeyOf),
+          inScopeKeys: entries
+            .filter(({ key }) => progress.inScopeKeys.has(key))
+            .map(displayKeyOf),
+          entryRefs: Object.fromEntries(
+            entries.map((entry) => [
+              displayKeyOf(entry),
+              {
+                mediaItemId: entry.mediaItemId,
+                seasonNumbers: entry.seasonNumbers,
+              },
+            ]),
+          ),
+        }
+      : undefined;
   const movies = media.filter((item) => item.mediaType === "MOVIE").length;
   const shows = media.filter((item) => item.mediaType === "TV").length;
   const plural = (count: number, word: string) =>
@@ -205,7 +207,14 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
               <p className="font-mono text-sm text-muted-foreground tabular-nums">
                 {meta.join(" · ")}
               </p>
-              {progress ? (
+              {quickCompleted ? (
+                <p className="max-w-xl text-sm text-muted-foreground">
+                  <span className="font-medium text-foreground">
+                    All titles marked watched.
+                  </span>{" "}
+                  Not right? Choose In Progress and update what you've watched.
+                </p>
+              ) : progress ? (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   {progress.total ? (
                     <>

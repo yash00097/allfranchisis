@@ -208,8 +208,8 @@ export async function saveWatchPlan(
         const key = { userId: user.id, collectionId: collection.id };
         await tx.userCollectionStatus.upsert({
           where: { userId_collectionId: key },
-          update: { status: "WATCHING", scope },
-          create: { ...key, status: "WATCHING", scope },
+          update: { status: "WATCHING", scope, trackProgress: true },
+          create: { ...key, status: "WATCHING", scope, trackProgress: true },
         });
         await replacePlanRows(tx, key, rows);
 
