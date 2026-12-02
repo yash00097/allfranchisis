@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
+import { LandingHeader } from "@/features/landing/components/landing-header";
 import { SiteHeader } from "@/components/site-header";
 import { SidebarProvider } from "@/components/ui/sidebar";
 
@@ -17,8 +18,14 @@ export function SiteShell({
 }) {
   const pathname = usePathname();
 
-  // The landing page renders its own LandingHeader (src/app/page.tsx).
-  if (pathname === "/") return children;
+  if (pathname === "/") {
+    return (
+      <>
+        <LandingHeader />
+        {children}
+      </>
+    );
+  }
 
   return (
     <SidebarProvider defaultOpen={defaultSidebarOpen}>

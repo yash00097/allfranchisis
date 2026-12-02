@@ -11,13 +11,10 @@ import {
   summarizeProgress,
   type WatchScope,
 } from "@/features/library/progress/rules";
-import type { WatchStatus } from "@/features/library/watch-status/types";
 
 const keySet = (rows: ProgressRow[]) => new Set(rows.map(rowKey));
 
-// One DB round: plan and ticks are read alongside the status even when it is
-// absent, so the collection page never waits on a second round.
-export async function getViewerCollectionState({
+export async function getWatchTracking({
   userId,
   collectionId,
   mediaItemIds,
@@ -26,19 +23,16 @@ export async function getViewerCollectionState({
   collectionId: string;
   mediaItemIds: string[];
 }): Promise<{
-  status: WatchStatus | null;
-  tracking: {
-    scope: WatchScope;
-    trackProgress: boolean;
-    plan: Set<string>;
-    progress: Set<string>;
-  } | null;
+  scope: WatchScope;
+  trackProgress: boolean;
+  plan: Set<string>;
+  progress: Set<string>;
 }> {
   const prisma = getPrismaClient();
-  const [row, planRows, progressRows] = await Promise.all([
+  const [status, planRows, progressRows] = await Promise.all([
     prisma.userCollectionStatus.findUnique({
       where: { userId_collectionId: { userId, collectionId } },
-      select: { status: true, scope: true, trackProgress: true },
+      select: { scope: true, trackProgress: true },
     }),
     prisma.userCollectionPlanItem.findMany({
       where: { userId, collectionId },
@@ -51,15 +45,11 @@ export async function getViewerCollectionState({
         })
       : [],
   ]);
-  if (!row) return { status: null, tracking: null };
   return {
-    status: row.status,
-    tracking: {
-      scope: row.scope,
-      trackProgress: row.trackProgress,
-      plan: keySet(planRows),
-      progress: keySet(progressRows),
-    },
+    scope: status?.scope ?? "ALL",
+    trackProgress: status?.trackProgress ?? false,
+    plan: keySet(planRows),
+    progress: keySet(progressRows),
   };
 }
 

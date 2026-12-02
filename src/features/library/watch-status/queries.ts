@@ -3,6 +3,20 @@ import "server-only";
 import { getPrismaClient } from "@/lib/prisma";
 import { type WatchStatus } from "@/features/library/watch-status/types";
 
+export async function getCollectionStatus({
+  userId,
+  collectionId,
+}: {
+  userId: string;
+  collectionId: string;
+}): Promise<WatchStatus | null> {
+  const row = await getPrismaClient().userCollectionStatus.findUnique({
+    where: { userId_collectionId: { userId, collectionId } },
+    select: { status: true },
+  });
+  return row?.status ?? null;
+}
+
 export async function getCollectionStatuses({
   userId,
   collectionIds,

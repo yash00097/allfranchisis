@@ -35,17 +35,16 @@ function toColumns(posters: Poster[], count: number) {
   return columns;
 }
 
-// Above-the-fold hero posters are the page's LCP element, so they load eagerly.
-function PosterImage({ poster, eager }: { poster: Poster; eager?: boolean }) {
+function PosterImage({ poster }: { poster: Poster }) {
   return (
     <img
       src={tmdbImage(poster.posterPath, "w342") ?? undefined}
       srcSet={tmdbSrcSet(poster.posterPath, [185, 342])}
       sizes="(min-width: 1024px) 14vw, 30vw"
       alt=""
-      loading={eager ? "eager" : "lazy"}
+      loading="lazy"
       decoding="async"
-      fetchPriority={eager ? "auto" : "low"}
+      fetchPriority="low"
       draggable={false}
       crossOrigin="anonymous"
       className="aspect-[2/3] w-full bg-landing-raised object-cover"
@@ -79,11 +78,7 @@ export function PosterWall({
           gridClassName={grid}
           columns={wall.map((column) =>
             column.map((poster, index) => (
-              <PosterImage
-                key={`${poster.id}-${index}`}
-                poster={poster}
-                eager={index < 4}
-              />
+              <PosterImage key={`${poster.id}-${index}`} poster={poster} />
             )),
           )}
         />

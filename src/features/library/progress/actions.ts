@@ -21,10 +21,7 @@ import {
   type WatchEntry,
   type WatchScope,
 } from "@/features/library/progress/rules";
-import {
-  revalidateLibrary,
-  revalidateProgress,
-} from "@/features/library/revalidate";
+import { revalidateLibrary } from "@/features/library/revalidate";
 
 type Tx = Prisma.TransactionClient;
 type Completed = { slug: string; name: string }[];
@@ -266,7 +263,7 @@ export async function editWatchPlan(
       return null;
     });
     if (error) return { error };
-    revalidateProgress(slug);
+    revalidateLibrary([slug]);
     return { error: null };
   } catch (error) {
     Sentry.captureException(error);
@@ -382,10 +379,8 @@ export async function setEntryWatched(input: {
         reopened,
       };
     });
-    if (result.error) return result;
-    if (result.completed.length || result.reopened)
+    if (!result.error)
       revalidateLibrary([slug, ...result.completed.map((c) => c.slug)]);
-    else revalidateProgress(slug);
     return result;
   } catch (error) {
     Sentry.captureException(error);
