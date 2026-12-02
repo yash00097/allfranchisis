@@ -14,3 +14,10 @@ export function revalidateLibrary(slugs: string[]) {
   revalidatePath("/watchlist");
   revalidatePath("/franchises", "layout");
 }
+
+// Ticks and plan edits that leave status unchanged touch only the detail page and
+// /watching; discovery counts, status badges and /watched are unaffected.
+export function revalidateProgress(slug: string) {
+  revalidatePath(`/collections/${slug}`);
+  revalidatePath("/watching");
+}

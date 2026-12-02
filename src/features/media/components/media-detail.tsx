@@ -82,15 +82,22 @@ export async function MediaDetailView({
     );
   }
 
-  const tv = await getTvDetails(tmdbId);
   const requestedSeason = Number(rawSeason ?? 1);
-  const seasonNumber =
-    Number.isInteger(requestedSeason) &&
-    requestedSeason >= 0 &&
-    requestedSeason <= (tv.number_of_seasons ?? 0)
-      ? requestedSeason
-      : 1;
-  const season = await getTvSeasonDetails(tmdbId, seasonNumber);
+  const validSeason = Number.isInteger(requestedSeason) && requestedSeason >= 0;
+  // Fetch the requested season alongside the show; refetch only if it turns out out of range.
+  // .then() turns getTvSeasonDetails' synchronous validation throw (e.g. > 200) into a rejection.
+  const [tv, requested] = await Promise.all([
+    getTvDetails(tmdbId),
+    validSeason
+      ? Promise.resolve()
+          .then(() => getTvSeasonDetails(tmdbId, requestedSeason))
+          .catch(() => null)
+      : null,
+  ]);
+  const inRange = validSeason && requestedSeason <= (tv.number_of_seasons ?? 0);
+  const seasonNumber = inRange ? requestedSeason : 1;
+  const season =
+    (inRange && requested) || (await getTvSeasonDetails(tmdbId, seasonNumber));
   return (
     <MediaShell
       title={tv.name}

@@ -13,6 +13,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { CollectionCard } from "@/features/collections/components/collection-card";
 import { CountUp } from "@/features/landing/components/count-up";
 import { landingFont, landingMono } from "@/features/landing/components/font";
+import { LandingHeader } from "@/features/landing/components/landing-header";
 import { PosterGallery } from "@/features/landing/components/poster-gallery";
 import { PosterWall } from "@/features/landing/components/poster-wall";
 import { Reveal } from "@/features/landing/components/reveal";
@@ -308,382 +309,391 @@ export default async function HomePage() {
     })),
   };
 
+  // LandingHeader renders here, not in SiteShell, so Geist (font.ts) stays out of every other route.
   return (
-    <div
-      className={cn(
-        landingFont.className,
-        landingMono.variable,
-        "landing-page bg-landing-bg text-landing-fg",
-      )}
-    >
-      <a
-        href="#main"
+    <>
+      <LandingHeader />
+      <div
         className={cn(
-          "button-sm sr-only z-[60] bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-4",
-          FOCUS,
+          landingFont.className,
+          landingMono.variable,
+          "landing-page bg-landing-bg text-landing-fg",
         )}
       >
-        Skip to content
-      </a>
+        <a
+          href="#main"
+          className={cn(
+            "button-sm sr-only z-[60] bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-4",
+            FOCUS,
+          )}
+        >
+          Skip to content
+        </a>
 
-      <div
-        aria-hidden="true"
-        className="landing-progress fixed inset-x-0 top-0 z-[70] h-0.5 bg-primary"
-      />
+        <div
+          aria-hidden="true"
+          className="landing-progress fixed inset-x-0 top-0 z-[70] h-0.5 bg-primary"
+        />
 
-      <main id="main">
-        <section className="relative overflow-hidden border-landing-line border-b">
-          <PosterWall posters={content?.posters ?? []} />
+        <main id="main">
+          <section className="relative overflow-hidden border-landing-line border-b">
+            <PosterWall posters={content?.posters ?? []} />
+            <div
+              className={cn(
+                CONTAINER,
+                "landing-hero-exit pointer-events-none relative lg:mx-0 lg:max-w-none lg:pl-[7vw] flex min-h-dvh flex-col justify-center gap-6 pt-32 pb-24",
+              )}
+            >
+              {statItems.length > 0 ? (
+                <p
+                  className="landing-enter caption-1 pointer-events-auto inline-flex w-fit items-center gap-2 border border-landing-line bg-landing-bg/70 px-3 py-1 text-landing-muted backdrop-blur-md"
+                  style={cssVar("--enter-step", 0)}
+                >
+                  <span aria-hidden="true" className="size-2 bg-primary" />
+                  {statItems
+                    .map(([, value, one, many]) => plural(value, one, many))
+                    .join(" · ")}
+                </p>
+              ) : null}
+              <h1 className="heading-4 sm:heading-2 lg:heading-1 pointer-events-auto max-w-[680px]">
+                {HERO_LINES.map((line, index) => (
+                  <span key={line} className="landing-line">
+                    <span
+                      className="landing-hero-heading"
+                      style={cssVar("--line", index)}
+                    >
+                      {line}
+                    </span>
+                  </span>
+                ))}
+              </h1>
+              <p
+                className="landing-enter title-2 pointer-events-auto max-w-[560px] text-landing-muted"
+                style={cssVar("--enter-step", 4)}
+              >
+                AllFranchisis gathers the movies, series and animated spinoffs
+                of each universe into one curated collection. You always know
+                what comes next.
+              </p>
+              <div
+                className="landing-enter pointer-events-none flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:gap-6 [&>*]:pointer-events-auto"
+                style={cssVar("--enter-step", 5)}
+              >
+                <PrimaryCta />
+                <p className="caption-2 text-landing-muted">
+                  No account needed to browse.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {featured && featured.media.length > 0 ? (
+            <section className={SECTION} aria-labelledby="order-heading">
+              <Reveal className={cn(CONTAINER, "flex flex-col gap-12")}>
+                <SectionHeading
+                  id="order-heading"
+                  title={
+                    <>
+                      Sequels, spinoffs, reboots.
+                      <br />
+                      One list untangles them.
+                    </>
+                  }
+                >
+                  Release dates rarely tell you where to start. Here is how{" "}
+                  {featured.name} opens, in the order an editor picked for
+                  watching.
+                </SectionHeading>
+                <WatchOrder featured={featured} />
+              </Reveal>
+            </section>
+          ) : null}
+
+          <section
+            className={cn(
+              SECTION,
+              "border-landing-line border-y bg-landing-surface",
+            )}
+            aria-labelledby="benefits-heading"
+          >
+            <Reveal
+              className={cn(
+                CONTAINER,
+                "grid gap-12 lg:grid-cols-[1fr_2fr] lg:gap-16",
+              )}
+            >
+              <SectionHeading
+                id="benefits-heading"
+                title="Know what comes next"
+              >
+                Everything a franchise needs to be watched in sequence, in one
+                place.
+              </SectionHeading>
+              <ul className="grid gap-x-12 sm:grid-cols-2">
+                {BENEFITS.map(({ icon: Icon, title, body }, index) => (
+                  <li
+                    key={title}
+                    className="landing-stagger flex flex-col gap-3 border-landing-line border-t py-6"
+                    style={stagger(index + 1)}
+                  >
+                    <Icon aria-hidden="true" className="size-5 text-primary" />
+                    <h3 className="heading-6 text-landing-fg">{title}</h3>
+                    <p className="body-6 text-landing-muted">{body}</p>
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          </section>
+
+          {recent.length > 0 ? (
+            <section className={SECTION} aria-labelledby="recent-heading">
+              <Reveal className={cn(CONTAINER, "flex flex-col gap-12")}>
+                <SectionTop>
+                  <SectionHeading
+                    id="recent-heading"
+                    title="Recently added and updated"
+                  >
+                    New universes and fresh entries, straight from the catalog.
+                  </SectionHeading>
+                  <ArrowLink href="/collections">See all collections</ArrowLink>
+                </SectionTop>
+                <CollectionRow collections={recent} />
+              </Reveal>
+            </section>
+          ) : null}
+
+          <section className="py-24" aria-label="What we do">
+            <div className={CONTAINER}>
+              <TaglineReveal lines={TAGLINE} />
+            </div>
+          </section>
+
+          <section
+            className={cn(
+              SECTION,
+              "border-landing-line border-y bg-landing-surface",
+            )}
+            aria-labelledby="steps-heading"
+          >
+            <Reveal className={cn(CONTAINER, "flex flex-col gap-12")}>
+              <SectionHeading
+                id="steps-heading"
+                title="Three steps to the start"
+              />
+              <ol className="grid gap-8 md:grid-cols-3 md:gap-6">
+                {STEPS.map(({ title, body }, index) => (
+                  <li
+                    key={title}
+                    className="landing-stagger flex flex-col gap-4"
+                    style={stagger(index * 2)}
+                  >
+                    <div className="flex items-center gap-3" aria-hidden="true">
+                      <span className="landing-mono title-4 flex size-10 shrink-0 items-center justify-center border border-landing-line bg-landing-bg text-primary">
+                        {pad(index + 1)}
+                      </span>
+                      <span
+                        className="landing-draw h-px flex-1 bg-landing-line max-md:hidden"
+                        style={stagger(index * 2 + 1)}
+                      />
+                    </div>
+                    <h3 className="heading-6 text-landing-fg">{title}</h3>
+                    <p className="body-6 max-w-sm text-landing-muted">{body}</p>
+                  </li>
+                ))}
+              </ol>
+            </Reveal>
+          </section>
+
+          {statItems.length > 0 ? (
+            <section className={SECTION} aria-labelledby="library-heading">
+              <Reveal className={cn(CONTAINER, "flex flex-col gap-16")}>
+                <div className="flex flex-col gap-12">
+                  <SectionHeading
+                    id="library-heading"
+                    title="What is inside today"
+                  >
+                    Live counts from the catalog. They grow as new collections
+                    are curated.
+                  </SectionHeading>
+                  <dl className="grid grid-cols-1 border border-landing-line max-sm:divide-y sm:grid-cols-3 sm:divide-x divide-landing-line">
+                    {statItems.map(([label, value], index) => (
+                      <div
+                        key={label}
+                        className="landing-stagger flex flex-col gap-2 p-6"
+                        style={stagger(index)}
+                      >
+                        <dt className="caption-1 text-landing-muted">
+                          {label}
+                        </dt>
+                        <dd className="landing-mono heading-2 text-landing-fg">
+                          <CountUp value={value} />
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+
+                {genres.length > 0 ? (
+                  <div className="flex flex-col gap-4">
+                    <h3 className="title-2 text-landing-fg">Browse by genre</h3>
+                    <ul className="flex flex-wrap gap-2">
+                      {genres.map((genre, index) => (
+                        <li
+                          key={genre}
+                          className="landing-stagger"
+                          style={stagger(index)}
+                        >
+                          <Link
+                            href={`/collections?genre=${encodeURIComponent(genre)}`}
+                            className={cn(
+                              "button-sm inline-block border border-landing-line px-3 py-2 text-landing-fg transition-colors duration-300 hover:border-primary hover:text-primary active:scale-[0.98]",
+                              EASE,
+                              FOCUS,
+                            )}
+                          >
+                            {genre}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {favorites.length > 0 ? (
+                  <div className="flex flex-col gap-6">
+                    <h3 className="title-2 text-landing-fg">
+                      Most favorited by members
+                    </h3>
+                    <CollectionRow collections={favorites} />
+                  </div>
+                ) : null}
+              </Reveal>
+            </section>
+          ) : null}
+
+          <section
+            className={cn(SECTION, "border-landing-line border-t")}
+            aria-labelledby="faq-heading"
+          >
+            <Reveal
+              className={cn(
+                CONTAINER,
+                "grid grid-cols-1 gap-12 lg:grid-cols-[1fr_2fr] lg:gap-16",
+              )}
+            >
+              <SectionHeading id="faq-heading" title="Questions, answered" />
+              <div className="flex flex-col divide-y divide-landing-line border-landing-line border-y">
+                {FAQ.map(({ q, a }) => (
+                  <details key={q} className="group">
+                    <summary
+                      className={cn(
+                        "title-2 flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-landing-fg transition-colors duration-300 hover:text-primary [&::-webkit-details-marker]:hidden",
+                        EASE,
+                        FOCUS,
+                      )}
+                    >
+                      {q}
+                      <Plus
+                        aria-hidden="true"
+                        className={cn(
+                          "size-5 shrink-0 text-primary transition-transform duration-500 group-open:rotate-45",
+                          EASE,
+                        )}
+                      />
+                    </summary>
+                    <p className="body-3 max-w-[680px] pb-6 text-landing-muted">
+                      {a}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </Reveal>
+          </section>
+
+          <section className="pb-16 sm:pb-24" aria-labelledby="final-heading">
+            <Reveal className={CONTAINER}>
+              <div className="relative isolate flex flex-col items-center gap-6 overflow-hidden border border-landing-line bg-landing-surface px-6 py-16 text-center sm:py-24">
+                <div className="-z-10 absolute inset-0">
+                  <PosterWall
+                    posters={content?.posters ?? []}
+                    variant="backdrop"
+                  />
+                </div>
+                <h2
+                  id="final-heading"
+                  className="landing-hero-heading heading-3 sm:heading-2 max-w-[680px] pb-1"
+                >
+                  Pick a universe.
+                  <br />
+                  Start at the beginning.
+                </h2>
+                <p className="title-2 max-w-[560px] text-landing-muted">
+                  {ACCOUNT_LINE}
+                </p>
+                <PrimaryCta />
+              </div>
+            </Reveal>
+          </section>
+        </main>
+
+        <footer className="border-landing-line border-t">
           <div
             className={cn(
               CONTAINER,
-              "landing-hero-exit pointer-events-none relative lg:mx-0 lg:max-w-none lg:pl-[7vw] flex min-h-dvh flex-col justify-center gap-6 pt-32 pb-24",
+              "flex flex-col gap-6 py-12 sm:flex-row sm:items-start sm:justify-between",
             )}
           >
-            {statItems.length > 0 ? (
-              <p
-                className="landing-enter caption-1 pointer-events-auto inline-flex w-fit items-center gap-2 border border-landing-line bg-landing-bg/70 px-3 py-1 text-landing-muted backdrop-blur-md"
-                style={cssVar("--enter-step", 0)}
-              >
-                <span aria-hidden="true" className="size-2 bg-primary" />
-                {statItems
-                  .map(([, value, one, many]) => plural(value, one, many))
-                  .join(" · ")}
+            <div className="flex max-w-md flex-col gap-2">
+              <p className="title-3 text-landing-fg">
+                <span className="text-primary">All</span>Franchisis
               </p>
-            ) : null}
-            <h1 className="heading-4 sm:heading-2 lg:heading-1 pointer-events-auto max-w-[680px]">
-              {HERO_LINES.map((line, index) => (
-                <span key={line} className="landing-line">
-                  <span
-                    className="landing-hero-heading"
-                    style={cssVar("--line", index)}
-                  >
-                    {line}
-                  </span>
-                </span>
-              ))}
-            </h1>
-            <p
-              className="landing-enter title-2 pointer-events-auto max-w-[560px] text-landing-muted"
-              style={cssVar("--enter-step", 4)}
-            >
-              AllFranchisis gathers the movies, series and animated spinoffs of
-              each universe into one curated collection. You always know what
-              comes next.
-            </p>
-            <div
-              className="landing-enter pointer-events-none flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:gap-6 [&>*]:pointer-events-auto"
-              style={cssVar("--enter-step", 5)}
-            >
-              <PrimaryCta />
-              <p className="caption-2 text-landing-muted">
-                No account needed to browse.
-              </p>
+              <TmdbAttribution textClassName="caption-5 text-landing-muted" />
             </div>
-          </div>
-        </section>
-
-        {featured && featured.media.length > 0 ? (
-          <section className={SECTION} aria-labelledby="order-heading">
-            <Reveal className={cn(CONTAINER, "flex flex-col gap-12")}>
-              <SectionHeading
-                id="order-heading"
-                title={
-                  <>
-                    Sequels, spinoffs, reboots.
-                    <br />
-                    One list untangles them.
-                  </>
-                }
+            <nav aria-label="Footer" className="-mx-3 flex gap-1">
+              <Link
+                href="/collections"
+                className={cn(
+                  "button-sm px-3 py-2 text-landing-muted transition-colors duration-300 hover:text-landing-fg",
+                  EASE,
+                  FOCUS,
+                )}
               >
-                Release dates rarely tell you where to start. Here is how{" "}
-                {featured.name} opens, in the order an editor picked for
-                watching.
-              </SectionHeading>
-              <WatchOrder featured={featured} />
-            </Reveal>
-          </section>
-        ) : null}
-
-        <section
-          className={cn(
-            SECTION,
-            "border-landing-line border-y bg-landing-surface",
-          )}
-          aria-labelledby="benefits-heading"
-        >
-          <Reveal
-            className={cn(
-              CONTAINER,
-              "grid gap-12 lg:grid-cols-[1fr_2fr] lg:gap-16",
-            )}
-          >
-            <SectionHeading id="benefits-heading" title="Know what comes next">
-              Everything a franchise needs to be watched in sequence, in one
-              place.
-            </SectionHeading>
-            <ul className="grid gap-x-12 sm:grid-cols-2">
-              {BENEFITS.map(({ icon: Icon, title, body }, index) => (
-                <li
-                  key={title}
-                  className="landing-stagger flex flex-col gap-3 border-landing-line border-t py-6"
-                  style={stagger(index + 1)}
-                >
-                  <Icon aria-hidden="true" className="size-5 text-primary" />
-                  <h3 className="heading-6 text-landing-fg">{title}</h3>
-                  <p className="body-6 text-landing-muted">{body}</p>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-        </section>
-
-        {recent.length > 0 ? (
-          <section className={SECTION} aria-labelledby="recent-heading">
-            <Reveal className={cn(CONTAINER, "flex flex-col gap-12")}>
-              <SectionTop>
-                <SectionHeading
-                  id="recent-heading"
-                  title="Recently added and updated"
-                >
-                  New universes and fresh entries, straight from the catalog.
-                </SectionHeading>
-                <ArrowLink href="/collections">See all collections</ArrowLink>
-              </SectionTop>
-              <CollectionRow collections={recent} />
-            </Reveal>
-          </section>
-        ) : null}
-
-        <section className="py-24" aria-label="What we do">
-          <div className={CONTAINER}>
-            <TaglineReveal lines={TAGLINE} />
-          </div>
-        </section>
-
-        <section
-          className={cn(
-            SECTION,
-            "border-landing-line border-y bg-landing-surface",
-          )}
-          aria-labelledby="steps-heading"
-        >
-          <Reveal className={cn(CONTAINER, "flex flex-col gap-12")}>
-            <SectionHeading
-              id="steps-heading"
-              title="Three steps to the start"
-            />
-            <ol className="grid gap-8 md:grid-cols-3 md:gap-6">
-              {STEPS.map(({ title, body }, index) => (
-                <li
-                  key={title}
-                  className="landing-stagger flex flex-col gap-4"
-                  style={stagger(index * 2)}
-                >
-                  <div className="flex items-center gap-3" aria-hidden="true">
-                    <span className="landing-mono title-4 flex size-10 shrink-0 items-center justify-center border border-landing-line bg-landing-bg text-primary">
-                      {pad(index + 1)}
-                    </span>
-                    <span
-                      className="landing-draw h-px flex-1 bg-landing-line max-md:hidden"
-                      style={stagger(index * 2 + 1)}
-                    />
-                  </div>
-                  <h3 className="heading-6 text-landing-fg">{title}</h3>
-                  <p className="body-6 max-w-sm text-landing-muted">{body}</p>
-                </li>
-              ))}
-            </ol>
-          </Reveal>
-        </section>
-
-        {statItems.length > 0 ? (
-          <section className={SECTION} aria-labelledby="library-heading">
-            <Reveal className={cn(CONTAINER, "flex flex-col gap-16")}>
-              <div className="flex flex-col gap-12">
-                <SectionHeading
-                  id="library-heading"
-                  title="What is inside today"
-                >
-                  Live counts from the catalog. They grow as new collections are
-                  curated.
-                </SectionHeading>
-                <dl className="grid grid-cols-1 border border-landing-line max-sm:divide-y sm:grid-cols-3 sm:divide-x divide-landing-line">
-                  {statItems.map(([label, value], index) => (
-                    <div
-                      key={label}
-                      className="landing-stagger flex flex-col gap-2 p-6"
-                      style={stagger(index)}
-                    >
-                      <dt className="caption-1 text-landing-muted">{label}</dt>
-                      <dd className="landing-mono heading-2 text-landing-fg">
-                        <CountUp value={value} />
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-
-              {genres.length > 0 ? (
-                <div className="flex flex-col gap-4">
-                  <h3 className="title-2 text-landing-fg">Browse by genre</h3>
-                  <ul className="flex flex-wrap gap-2">
-                    {genres.map((genre, index) => (
-                      <li
-                        key={genre}
-                        className="landing-stagger"
-                        style={stagger(index)}
-                      >
-                        <Link
-                          href={`/collections?genre=${encodeURIComponent(genre)}`}
-                          className={cn(
-                            "button-sm inline-block border border-landing-line px-3 py-2 text-landing-fg transition-colors duration-300 hover:border-primary hover:text-primary active:scale-[0.98]",
-                            EASE,
-                            FOCUS,
-                          )}
-                        >
-                          {genre}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-
-              {favorites.length > 0 ? (
-                <div className="flex flex-col gap-6">
-                  <h3 className="title-2 text-landing-fg">
-                    Most favorited by members
-                  </h3>
-                  <CollectionRow collections={favorites} />
-                </div>
-              ) : null}
-            </Reveal>
-          </section>
-        ) : null}
-
-        <section
-          className={cn(SECTION, "border-landing-line border-t")}
-          aria-labelledby="faq-heading"
-        >
-          <Reveal
-            className={cn(
-              CONTAINER,
-              "grid grid-cols-1 gap-12 lg:grid-cols-[1fr_2fr] lg:gap-16",
-            )}
-          >
-            <SectionHeading id="faq-heading" title="Questions, answered" />
-            <div className="flex flex-col divide-y divide-landing-line border-landing-line border-y">
-              {FAQ.map(({ q, a }) => (
-                <details key={q} className="group">
-                  <summary
-                    className={cn(
-                      "title-2 flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-landing-fg transition-colors duration-300 hover:text-primary [&::-webkit-details-marker]:hidden",
-                      EASE,
-                      FOCUS,
-                    )}
-                  >
-                    {q}
-                    <Plus
-                      aria-hidden="true"
-                      className={cn(
-                        "size-5 shrink-0 text-primary transition-transform duration-500 group-open:rotate-45",
-                        EASE,
-                      )}
-                    />
-                  </summary>
-                  <p className="body-3 max-w-[680px] pb-6 text-landing-muted">
-                    {a}
-                  </p>
-                </details>
-              ))}
-            </div>
-          </Reveal>
-        </section>
-
-        <section className="pb-16 sm:pb-24" aria-labelledby="final-heading">
-          <Reveal className={CONTAINER}>
-            <div className="relative isolate flex flex-col items-center gap-6 overflow-hidden border border-landing-line bg-landing-surface px-6 py-16 text-center sm:py-24">
-              <div className="-z-10 absolute inset-0">
-                <PosterWall
-                  posters={content?.posters ?? []}
-                  variant="backdrop"
-                />
-              </div>
-              <h2
-                id="final-heading"
-                className="landing-hero-heading heading-3 sm:heading-2 max-w-[680px] pb-1"
+                Collections
+              </Link>
+              <Link
+                href="/about"
+                className={cn(
+                  "button-sm px-3 py-2 text-landing-muted transition-colors duration-300 hover:text-landing-fg",
+                  EASE,
+                  FOCUS,
+                )}
               >
-                Pick a universe.
-                <br />
-                Start at the beginning.
-              </h2>
-              <p className="title-2 max-w-[560px] text-landing-muted">
-                {ACCOUNT_LINE}
-              </p>
-              <PrimaryCta />
-            </div>
-          </Reveal>
-        </section>
-      </main>
-
-      <footer className="border-landing-line border-t">
-        <div
-          className={cn(
-            CONTAINER,
-            "flex flex-col gap-6 py-12 sm:flex-row sm:items-start sm:justify-between",
-          )}
-        >
-          <div className="flex max-w-md flex-col gap-2">
-            <p className="title-3 text-landing-fg">
-              <span className="text-primary">All</span>Franchisis
-            </p>
-            <TmdbAttribution textClassName="caption-5 text-landing-muted" />
+                About
+              </Link>
+              <a
+                href="https://www.themoviedb.org/"
+                target="_blank"
+                rel="noreferrer"
+                className={cn(
+                  "button-sm px-3 py-2 text-landing-muted transition-colors duration-300 hover:text-landing-fg",
+                  EASE,
+                  FOCUS,
+                )}
+              >
+                TMDB
+              </a>
+            </nav>
           </div>
-          <nav aria-label="Footer" className="-mx-3 flex gap-1">
-            <Link
-              href="/collections"
-              className={cn(
-                "button-sm px-3 py-2 text-landing-muted transition-colors duration-300 hover:text-landing-fg",
-                EASE,
-                FOCUS,
-              )}
-            >
-              Collections
-            </Link>
-            <Link
-              href="/about"
-              className={cn(
-                "button-sm px-3 py-2 text-landing-muted transition-colors duration-300 hover:text-landing-fg",
-                EASE,
-                FOCUS,
-              )}
-            >
-              About
-            </Link>
-            <a
-              href="https://www.themoviedb.org/"
-              target="_blank"
-              rel="noreferrer"
-              className={cn(
-                "button-sm px-3 py-2 text-landing-muted transition-colors duration-300 hover:text-landing-fg",
-                EASE,
-                FOCUS,
-              )}
-            >
-              TMDB
-            </a>
-          </nav>
-        </div>
-      </footer>
+        </footer>
 
-      <script
-        type="application/ld+json"
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: static FAQ JSON-LD; "<" escaped per Next.js JSON-LD guidance.
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(faqSchema).replace(/</g, "\\u003c"),
-        }}
-      />
-    </div>
+        <script
+          type="application/ld+json"
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: static FAQ JSON-LD; "<" escaped per Next.js JSON-LD guidance.
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(faqSchema).replace(/</g, "\\u003c"),
+          }}
+        />
+      </div>
+    </>
   );
 }

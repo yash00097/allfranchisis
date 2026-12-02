@@ -15,14 +15,13 @@ import { getCollectionBySlug } from "@/features/collections";
 import { getCollectionFavorite } from "@/features/library/favorites/queries";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { resolveImage, tmdbImage, tmdbSrcSet } from "@/lib/tmdb";
-import { getCollectionStatus } from "@/features/library/watch-status/queries";
 import { getCollectionWatchlisted } from "@/features/library/watchlist/queries";
 import { Progress } from "@/components/ui/progress";
 import {
   type PlanOption,
   WatchPlanDialog,
 } from "@/features/library/components/watch-plan-dialog";
-import { getWatchTracking } from "@/features/library/progress/queries";
+import { getViewerCollectionState } from "@/features/library/progress/queries";
 import {
   buildEntries,
   formatSeasonLabel,
@@ -71,26 +70,21 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
   if (!collection) notFound();
 
   const entries = buildEntries(collection.media);
-  const [viewerStatus, isFavorite, isWatchlisted] = user
+  // D11: tracking exists only while the viewer has a status for this collection.
+  const [{ status: viewerStatus, tracking }, isFavorite, isWatchlisted] = user
     ? await Promise.all([
-        getCollectionStatus({ userId: user.id, collectionId: collection.id }),
+        getViewerCollectionState({
+          userId: user.id,
+          collectionId: collection.id,
+          mediaItemIds: collection.media.map(({ mediaItemId }) => mediaItemId),
+        }),
         getCollectionFavorite({ userId: user.id, collectionId: collection.id }),
         getCollectionWatchlisted({
           userId: user.id,
           collectionId: collection.id,
         }),
       ])
-    : [null, false, false];
-
-  // D11: tracking exists only while the viewer has a status for this collection.
-  const tracking =
-    user && viewerStatus
-      ? await getWatchTracking({
-          userId: user.id,
-          collectionId: collection.id,
-          mediaItemIds: collection.media.map(({ mediaItemId }) => mediaItemId),
-        })
-      : null;
+    : [{ status: null, tracking: null }, false, false];
   const watchScope = tracking?.scope ?? null;
   const progress = tracking
     ? summarizeProgress({ entries, ...tracking })
