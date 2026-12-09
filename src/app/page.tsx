@@ -332,7 +332,7 @@ export default async function HomePage() {
       />
 
       <main id="main">
-        <section className="relative overflow-hidden border-landing-line border-b">
+        <section className="relative overflow-hidden">
           <PosterWall posters={content?.posters ?? []} />
           <div
             className={cn(
@@ -406,10 +406,7 @@ export default async function HomePage() {
         ) : null}
 
         <section
-          className={cn(
-            SECTION,
-            "border-landing-line border-y bg-landing-surface",
-          )}
+          className={cn(SECTION, "bg-landing-surface")}
           aria-labelledby="benefits-heading"
         >
           <Reveal
@@ -462,10 +459,7 @@ export default async function HomePage() {
         </section>
 
         <section
-          className={cn(
-            SECTION,
-            "border-landing-line border-y bg-landing-surface",
-          )}
+          className={cn(SECTION, "bg-landing-surface")}
           aria-labelledby="steps-heading"
         >
           <Reveal className={cn(CONTAINER, "flex flex-col gap-12")}>
@@ -562,10 +556,7 @@ export default async function HomePage() {
           </section>
         ) : null}
 
-        <section
-          className={cn(SECTION, "border-landing-line border-t")}
-          aria-labelledby="faq-heading"
-        >
+        <section className={SECTION} aria-labelledby="faq-heading">
           <Reveal
             className={cn(
               CONTAINER,
@@ -627,7 +618,7 @@ export default async function HomePage() {
         </section>
       </main>
 
-      <footer className="border-landing-line border-t">
+      <footer>
         <div
           className={cn(
             CONTAINER,
