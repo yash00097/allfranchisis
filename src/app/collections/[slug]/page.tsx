@@ -14,7 +14,7 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { getCollectionBySlug } from "@/features/collections";
 import { getCollectionFavorite } from "@/features/library/favorites/queries";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
-import { resolveImage, tmdbImage, tmdbSrcSet } from "@/lib/tmdb";
+import { resolveImage, tmdbSrcSet } from "@/lib/tmdb";
 import { getCollectionStatus } from "@/features/library/watch-status/queries";
 import { getCollectionWatchlisted } from "@/features/library/watchlist/queries";
 import { Progress } from "@/components/ui/progress";
@@ -166,12 +166,8 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
     movies ? plural(movies, "movie") : null,
     shows ? plural(shows, "show") : null,
   ].filter(Boolean);
-  const backdrop = collection.backdropUrl?.startsWith("http")
-    ? collection.backdropUrl
-    : tmdbImage(collection.backdropUrl, "w1280");
-  const cover = collection.coverImageUrl?.startsWith("http")
-    ? collection.coverImageUrl
-    : tmdbImage(collection.coverImageUrl, "w780");
+  const backdrop = resolveImage(collection.backdropUrl, "w1280");
+  const cover = resolveImage(collection.coverImageUrl, "w780");
 
   return (
     <main className="flex flex-1 flex-col">

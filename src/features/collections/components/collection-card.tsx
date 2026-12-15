@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cn } from "cn";
-import { tmdbImage, tmdbSrcSet } from "@/lib/tmdb/images";
+import { resolveImage, tmdbSrcSet } from "@/lib/tmdb/images";
 import { WATCH_STATUS_LABELS } from "@/features/library/watch-status/types";
 
 type CollectionCardProps = {
@@ -38,10 +38,8 @@ export function CollectionCard({
 }: CollectionCardProps) {
   const href = `/collections/${collection.slug}`;
   const count = collection._count.media;
-  const isTmdbPath = !collection.coverImageUrl?.startsWith("http");
-  const image = isTmdbPath
-    ? tmdbImage(collection.coverImageUrl, "w780")
-    : collection.coverImageUrl;
+  const image = resolveImage(collection.coverImageUrl, "w780");
+  const srcSet = tmdbSrcSet(collection.coverImageUrl, [342, 500, 780]);
 
   return (
     <Link
@@ -54,8 +52,8 @@ export function CollectionCard({
           <img
             src={image}
             {...IMAGE_LOADING[imagePriority]}
-            {...(isTmdbPath && {
-              srcSet: tmdbSrcSet(collection.coverImageUrl, [342, 500, 780]),
+            {...(srcSet && {
+              srcSet,
               sizes: COVER_SIZES,
               width: 500,
               height: 750,
