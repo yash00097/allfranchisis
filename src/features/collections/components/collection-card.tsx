@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "cn";
 import { resolveImage, tmdbSrcSet } from "@/lib/tmdb/images";
-import { WATCH_STATUS_LABELS } from "@/features/library/watch-status/types";
+import { WATCH_STATUS_LABELS } from "@/features/library/watch/rules";
 
 type CollectionCardProps = {
   collection: {

@@ -5,7 +5,6 @@ import type { MediaType } from "@/generated/prisma/client";
 
 type MediaCardProps = {
   media: {
-    displayKey?: string;
     displayOrder?: number;
     seasonLabel?: string | null;
     tmdbId: number;

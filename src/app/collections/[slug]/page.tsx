@@ -3,32 +3,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CollectionFavoriteButton } from "@/features/library/components/collection-favorite-button";
-import {
-  CollectionMediaBrowser,
-  type WatchTracking,
-} from "@/features/collections/components/collection-media-browser";
+import { CollectionMediaBrowser } from "@/features/collections/components/collection-media-browser";
 import { CollectionShareButton } from "@/features/collections/components/collection-share-button";
-import { CollectionStatusControl } from "@/features/library/components/collection-status-control";
 import { CollectionWatchlistButton } from "@/features/library/components/collection-watchlist-button";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { getCollectionBySlug } from "@/features/collections";
 import { getCollectionFavorite } from "@/features/library/favorites/queries";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { resolveImage, tmdbSrcSet } from "@/lib/tmdb";
-import { getCollectionStatus } from "@/features/library/watch-status/queries";
+import { WatchPanel } from "@/features/library/watch/components/watch-panel";
+import { WatchProvider } from "@/features/library/watch/components/watch-provider";
+import { getCollectionWatch } from "@/features/library/watch/queries";
+import { buildEntries } from "@/features/library/watch/rules";
 import { getCollectionWatchlisted } from "@/features/library/watchlist/queries";
-import { Progress } from "@/components/ui/progress";
-import {
-  type PlanOption,
-  WatchPlanDialog,
-} from "@/features/library/components/watch-plan-dialog";
-import { getWatchTracking } from "@/features/library/progress/queries";
-import {
-  buildEntries,
-  formatSeasonLabel,
-  summarizeProgress,
-  type WatchEntry,
-} from "@/features/library/progress/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -71,92 +58,27 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
   if (!collection) notFound();
 
   const entries = buildEntries(collection.media);
-  const [viewerStatus, isFavorite, isWatchlisted] = user
+  const [isFavorite, isWatchlisted, watch] = user
     ? await Promise.all([
-        getCollectionStatus({ userId: user.id, collectionId: collection.id }),
         getCollectionFavorite({ userId: user.id, collectionId: collection.id }),
         getCollectionWatchlisted({
           userId: user.id,
           collectionId: collection.id,
         }),
-      ])
-    : [null, false, false];
-
-  // D11: tracking exists only while the viewer has a status for this collection.
-  const tracking =
-    user && viewerStatus
-      ? await getWatchTracking({
+        getCollectionWatch({
           userId: user.id,
-          collectionId: collection.id,
-          mediaItemIds: collection.media.map(({ mediaItemId }) => mediaItemId),
-        })
-      : null;
-  const watchScope = tracking?.scope ?? null;
-  const progress = tracking
-    ? summarizeProgress({ entries, ...tracking })
-    : null;
-  const quickCompleted = viewerStatus === "WATCHED" && !tracking?.trackProgress;
-  const titles = new Map(
-    collection.media.map(({ mediaItem }) => [mediaItem.id, mediaItem.title]),
-  );
-  const planOptions: PlanOption[] = user
-    ? entries.map(({ key, mediaItemId, seasonNumbers, isRecommended }) => ({
-        key,
-        mediaItemId,
-        seasonNumbers,
-        isRecommended,
-        title: titles.get(mediaItemId) ?? "",
-        seasonLabel: seasonNumbers?.length
-          ? formatSeasonLabel(seasonNumbers)
-          : null,
-      }))
-    : [];
+          collection: { id: collection.id, slug: collection.slug, entries },
+        }),
+      ])
+    : [false, false, null];
 
-  const media = collection.media
-    .flatMap(({ mediaItem, displayOrder, seasonGroups, isRecommended }) =>
-      seasonGroups.length
-        ? seasonGroups.map((group) => ({
-            ...mediaItem,
-            displayKey: `group:${group.id}`,
-            displayOrder: group.displayOrder,
-            isRecommended: Boolean(isRecommended),
-            seasonLabel: group.seasons.length
-              ? formatSeasonLabel(group.seasons.map((s) => s.seasonNumber))
-              : "",
-          }))
-        : [
-            {
-              ...mediaItem,
-              displayKey: `media:${mediaItem.id}`,
-              displayOrder,
-              isRecommended: Boolean(isRecommended),
-              seasonLabel: "",
-            },
-          ],
-    )
-    .sort((left, right) => left.displayOrder - right.displayOrder);
-  const displayKeyOf = ({ groupId, mediaItemId }: WatchEntry) =>
-    groupId ? `group:${groupId}` : `media:${mediaItemId}`;
-  const watchTracking: WatchTracking | undefined =
-    progress && !quickCompleted
-      ? {
-          watchedKeys: entries
-            .filter(({ key }) => progress.doneKeys.has(key))
-            .map(displayKeyOf),
-          inScopeKeys: entries
-            .filter(({ key }) => progress.inScopeKeys.has(key))
-            .map(displayKeyOf),
-          entryRefs: Object.fromEntries(
-            entries.map((entry) => [
-              displayKeyOf(entry),
-              {
-                mediaItemId: entry.mediaItemId,
-                seasonNumbers: entry.seasonNumbers,
-              },
-            ]),
-          ),
-        }
-      : undefined;
+  const media = entries.map((entry) => ({
+    ...entry.source.mediaItem,
+    key: entry.key,
+    displayOrder: entry.displayOrder,
+    seasonLabel: entry.seasonLabel,
+    isRecommended: entry.isRecommended,
+  }));
   const movies = media.filter((item) => item.mediaType === "MOVIE").length;
   const shows = media.filter((item) => item.mediaType === "TV").length;
   const plural = (count: number, word: string) =>
@@ -203,41 +125,6 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
               <p className="font-mono text-sm text-muted-foreground tabular-nums">
                 {meta.join(" · ")}
               </p>
-              {quickCompleted ? (
-                <p className="max-w-xl text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground">
-                    All titles marked watched.
-                  </span>{" "}
-                  Not right? Choose In Progress and update what you've watched.
-                </p>
-              ) : progress ? (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  {progress.total ? (
-                    <>
-                      <span className="font-mono text-sm tabular-nums">
-                        {progress.done} / {progress.total}
-                      </span>
-                      <Progress
-                        aria-label="Watch progress"
-                        value={progress.done}
-                        max={progress.total}
-                        className="w-48"
-                      />
-                    </>
-                  ) : (
-                    <span className="text-sm text-muted-foreground">
-                      No titles in your plan
-                    </span>
-                  )}
-                  <WatchPlanDialog
-                    slug={collection.slug}
-                    options={planOptions}
-                    scope={watchScope}
-                    selectedKeys={[...progress.inScopeKeys]}
-                    trigger="edit"
-                  />
-                </div>
-              ) : null}
               <h1 className="font-heading text-4xl font-medium tracking-tight lg:text-6xl">
                 {collection.name}
               </h1>
@@ -252,49 +139,42 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
                 {collection.description}
               </p>
             ) : null}
-            <div className="flex flex-wrap items-start gap-3">
-              <CollectionStatusControl
-                slug={collection.slug}
-                status={viewerStatus}
-                isSignedIn={user !== null}
-                options={planOptions}
-                scope={watchScope}
-                selectedKeys={progress ? [...progress.inScopeKeys] : []}
-              />
-              <div className="flex items-start gap-2">
-                {user ? (
-                  <>
-                    <CollectionFavoriteButton
-                      slug={collection.slug}
-                      name={collection.name}
-                      isFavorite={isFavorite}
-                    />
-                    <CollectionWatchlistButton
-                      slug={collection.slug}
-                      name={collection.name}
-                      isWatchlisted={isWatchlisted}
-                    />
-                  </>
-                ) : null}
-                <CollectionShareButton name={collection.name} />
-              </div>
+            <div className="flex items-start gap-2">
+              {user ? (
+                <>
+                  <CollectionFavoriteButton
+                    slug={collection.slug}
+                    name={collection.name}
+                    isFavorite={isFavorite}
+                  />
+                  <CollectionWatchlistButton
+                    slug={collection.slug}
+                    name={collection.name}
+                    isWatchlisted={isWatchlisted}
+                  />
+                </>
+              ) : null}
+              <CollectionShareButton name={collection.name} />
             </div>
           </div>
         </div>
       </section>
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-6 py-10">
-        {media.length ? (
-          <CollectionMediaBrowser
-            media={media}
-            collectionSlug={collection.slug}
-            tracking={watchTracking}
-          />
-        ) : (
-          <p className="border border-foreground/10 p-8 text-center text-muted-foreground">
-            No titles in this collection yet
-          </p>
-        )}
-      </div>
+      <WatchProvider>
+        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-6 py-10">
+          <WatchPanel view={watch} isSignedIn={!!user} />
+          {media.length ? (
+            <CollectionMediaBrowser
+              media={media}
+              collectionSlug={collection.slug}
+              watch={watch?.entries}
+            />
+          ) : (
+            <p className="border border-foreground/10 p-8 text-center text-muted-foreground">
+              No titles in this collection yet
+            </p>
+          )}
+        </div>
+      </WatchProvider>
     </main>
   );
 }

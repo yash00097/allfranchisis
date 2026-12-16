@@ -8,8 +8,8 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { getCollectionFavorites } from "@/features/library/favorites/queries";
 import { getFranchiseBySlug } from "@/features/franchises/queries";
 import { resolveImage, tmdbSrcSet } from "@/lib/tmdb/images";
-import { getCollectionStatuses } from "@/features/library/watch-status/queries";
-import type { WatchStatus } from "@/features/library/watch-status/types";
+import { getCollectionStatuses } from "@/features/library/watch/queries";
+import type { WatchStatus } from "@/features/library/watch/rules";
 
 export const dynamic = "force-dynamic";
 

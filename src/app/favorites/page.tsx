@@ -3,8 +3,8 @@ import { PAGE_MAIN_CLASS, PageHeader } from "@/components/page-header";
 import { CollectionBrowser } from "@/features/collections/components/collection-browser";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { listUserFavoriteCollections } from "@/features/library/favorites/queries";
-import { getCollectionStatuses } from "@/features/library/watch-status/queries";
-import type { WatchStatus } from "@/features/library/watch-status/types";
+import { getCollectionStatuses } from "@/features/library/watch/queries";
+import type { WatchStatus } from "@/features/library/watch/rules";
 
 export const dynamic = "force-dynamic";
 
