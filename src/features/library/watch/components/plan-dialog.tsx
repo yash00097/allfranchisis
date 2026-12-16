@@ -93,12 +93,7 @@ function PlanForm({
                 .map(({ ref }) => ref)
             : [],
       };
-      if (mode === "edit") {
-        const { error } = await editPlan(input);
-        if (!error) onSaved();
-        return error;
-      }
-      const result = await startWatching(input);
+      const result = await (mode === "edit" ? editPlan : startWatching)(input);
       if (result.completed) setCompleted(true);
       else if (!result.error) onSaved();
       return result.error;

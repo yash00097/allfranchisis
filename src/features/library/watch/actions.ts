@@ -166,31 +166,50 @@ export async function startWatching(
   );
 }
 
-// Changes the plan only: status stays as it is, and no D10 / auto-complete check runs.
+// Changes the plan; an In Progress collection whose new plan is already fully ticked moves to Completed.
 export async function editPlan(
   input: PlanInput,
-): Promise<{ error: string | null }> {
+): Promise<{ error: string | null; completed: boolean }> {
   const user = await requireCurrentUser();
   const { slug, scope } = input;
+  const fail = (error: string) => ({ error, completed: false });
 
   const invalid = checkPlanInput(input);
-  if (invalid) return failed(invalid);
+  if (invalid) return fail(invalid);
 
-  return transact(
+  return transact<{ error: string | null; completed: boolean }>(
     async (tx) => {
       const plan = await resolvePlan(tx, input);
-      if (plan.error) return failed(plan.error);
+      if (plan.error) return fail(plan.error);
+      const { collection, entries, rows } = plan;
 
-      const key = { userId: user.id, collectionId: plan.collection.id };
+      const key = { userId: user.id, collectionId: collection.id };
       const { count } = await tx.userCollectionStatus.updateMany({
         where: key,
         data: { scope },
       });
-      if (!count) return failed(NOT_STARTED);
-      await replacePlanRows(tx, key, plan.rows);
-      return { error: null };
+      if (!count) return fail(NOT_STARTED);
+      await replacePlanRows(tx, key, rows);
+
+      const { complete } = summarize({
+        entries,
+        scope,
+        plan: keySet(rows),
+        progress: await readProgress(
+          tx,
+          user.id,
+          entries.map((e) => e.mediaItemId),
+        ),
+      });
+      if (!complete) return { error: null, completed: false };
+      // A Completed collection stays Completed; only In Progress moves.
+      const moved = await tx.userCollectionStatus.updateMany({
+        where: { ...key, status: "WATCHING" },
+        data: { status: "WATCHED" },
+      });
+      return { error: null, completed: moved.count > 0 };
     },
-    failed,
+    fail,
     () => [slug],
   );
 }
