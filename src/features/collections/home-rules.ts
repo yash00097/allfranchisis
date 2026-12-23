@@ -63,8 +63,8 @@ export function dedupeShelves<T extends { id: string }>(
 export type CatalogSort = "name" | "titles" | "updated";
 
 export const CATALOG_SORTS: readonly { value: CatalogSort; label: string }[] = [
-  { value: "name", label: "A–Z" },
   { value: "titles", label: "Most titles" },
+  { value: "name", label: "A–Z" },
   { value: "updated", label: "Recently updated" },
 ];
 

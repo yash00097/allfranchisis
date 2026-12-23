@@ -25,7 +25,7 @@ export function CollectionCatalog({
 }: {
   collections: (BrowserCollection & { updatedAt: Date })[];
 }) {
-  const [sort, setSort] = useState<CatalogSort>("name");
+  const [sort, setSort] = useState<CatalogSort>("titles");
   const sorted = useMemo(
     () => sortCollections(collections, sort),
     [collections, sort],

@@ -25,9 +25,15 @@ const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
 // Sized TMDB images first: external backdrops have no variants and the backdrop is the LCP image.
-function backdropSource(spotlight: Spotlight) {
-  if (tmdbSrcSet(spotlight.backdropUrl, [780])) return spotlight.backdropUrl;
-  return spotlight.media[0]?.mediaItem.backdropPath ?? spotlight.backdropUrl;
+// Without one, the most-voted title is the most recognisable face of the collection.
+function backdropSource({ backdropUrl, media }: Spotlight) {
+  if (tmdbSrcSet(backdropUrl, [780])) return backdropUrl;
+  const [best] = media
+    .filter(({ mediaItem }) => mediaItem.backdropPath)
+    .sort(
+      (a, b) => (b.mediaItem.voteCount ?? 0) - (a.mediaItem.voteCount ?? 0),
+    );
+  return best?.mediaItem.backdropPath ?? backdropUrl;
 }
 
 export function CollectionsHero({
@@ -123,10 +129,9 @@ function SpotlightOrder({
     : null;
   const all = buildEntries(spotlight.media);
   const entries = all.slice(0, STRIP_LENGTH);
-  const remaining = all.length - entries.length;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="home-strip-wrap flex flex-col gap-5">
       <div style={rise(3)} className="home-rise flex flex-col gap-1">
         <p className="text-sm text-muted-foreground">Spotlight</p>
         <h2 className="font-heading text-2xl font-medium">{name}</h2>
@@ -152,7 +157,7 @@ function SpotlightOrder({
       <ol
         aria-label={`${name} watch order`}
         style={rise(4)}
-        className="home-rise flex snap-x gap-4 overflow-x-auto pb-2"
+        className="home-rise home-strip flex snap-x gap-4 overflow-x-auto pb-2"
       >
         {entries.map(({ key, seasonLabel, source }, index) => {
           const { mediaItem } = source;
@@ -189,16 +194,16 @@ function SpotlightOrder({
             </li>
           );
         })}
-        {remaining > 0 ? (
-          <li className="w-28 shrink-0 snap-start sm:w-32">
-            <Link
-              href={`/collections/${slug}`}
-              className="flex aspect-2/3 items-center justify-center border border-foreground/15 text-sm text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
-            >
-              +{remaining} more
-            </Link>
-          </li>
-        ) : null}
+        {/* Always last: on mouse screens it stays visible while posters that do not fit are hidden. */}
+        <li className="w-28 shrink-0 snap-start sm:w-32">
+          <Link
+            href={`/collections/${slug}`}
+            aria-label={`See all ${all.length} entries of ${name}`}
+            className="flex aspect-2/3 items-center justify-center border border-foreground/15 text-sm text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+          >
+            See all {all.length}
+          </Link>
+        </li>
       </ol>
     </div>
   );

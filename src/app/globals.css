@@ -637,3 +637,68 @@ body:has(.landing-page) {
     animation: none;
   }
 }
+
+/* Hero strip on mouse and trackpad screens: no horizontal dragging. Show the
+   posters that fit in one row; the last item, "See all", always stays. */
+.home-strip-wrap {
+  container-type: inline-size;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-strip {
+    --cols: 3;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  .home-strip > li {
+    width: auto;
+  }
+
+  .home-strip > li:not(:last-child):nth-child(n + 3) {
+    display: none;
+  }
+
+  @container (min-width: 36rem) {
+    .home-strip {
+      --cols: 5;
+    }
+
+    .home-strip > li:not(:last-child):nth-child(n + 3) {
+      display: block;
+    }
+
+    .home-strip > li:not(:last-child):nth-child(n + 5) {
+      display: none;
+    }
+  }
+
+  @container (min-width: 56rem) {
+    .home-strip {
+      --cols: 7;
+    }
+
+    .home-strip > li:not(:last-child):nth-child(n + 5) {
+      display: block;
+    }
+
+    .home-strip > li:not(:last-child):nth-child(n + 7) {
+      display: none;
+    }
+  }
+
+  @container (min-width: 72rem) {
+    .home-strip {
+      --cols: 9;
+    }
+
+    .home-strip > li:not(:last-child):nth-child(n + 7) {
+      display: block;
+    }
+
+    .home-strip > li:not(:last-child):nth-child(n + 9) {
+      display: none;
+    }
+  }
+}
