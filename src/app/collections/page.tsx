@@ -1,7 +1,15 @@
+import * as Sentry from "@sentry/nextjs";
 import { Library } from "lucide-react";
 import Link from "next/link";
 import { CollectionBrowser } from "@/features/collections/components/collection-browser";
-import { CollectionDiscovery } from "@/features/collections/components/collection-discovery";
+import { CollectionCatalog } from "@/features/collections/components/collection-catalog";
+import { CollectionShelf } from "@/features/collections/components/collection-shelf";
+import { CollectionsHero } from "@/features/collections/components/collections-hero";
+import {
+  CollectionsSearchProvider,
+  SearchResultsOr,
+} from "@/features/collections/components/collections-search";
+import { ContinueWatching } from "@/features/collections/components/continue-watching";
 import { GenreFilterBar } from "@/features/collections/components/genre-filter-bar";
 import {
   Empty,
@@ -13,16 +21,24 @@ import {
 import { PAGE_MAIN_CLASS, PageHeader } from "@/components/page-header";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import {
+  getLandingData,
   listCollectionDiscovery,
   listCollections,
   listCollectionGenres,
 } from "@/features/collections";
 import { isCollectionGenre } from "@/features/collections/genres";
+import { dedupeShelves } from "@/features/collections/home-rules";
 import { getCollectionFavorites } from "@/features/library/favorites/queries";
-import { getCollectionStatuses } from "@/features/library/watch/queries";
+import { WatchProvider } from "@/features/library/watch/components/watch-provider";
+import {
+  getCollectionStatuses,
+  listWatchLibrary,
+} from "@/features/library/watch/queries";
 import type { WatchStatus } from "@/features/library/watch/rules";
 
 export const dynamic = "force-dynamic";
+
+const SHELF_SIZE = 8;
 
 export default async function CollectionsPage({
   searchParams,
@@ -31,103 +47,142 @@ export default async function CollectionsPage({
 }) {
   const { genre: rawGenre } = await searchParams;
   const activeGenre = isCollectionGenre(rawGenre) ? rawGenre : null;
-  const [user, genres, allCollections, discovery] = await Promise.all([
+  const [user, genres, allCollections, discovery, landing] = await Promise.all([
     getCurrentUser(),
     listCollectionGenres(),
     listCollections(),
     activeGenre ? null : listCollectionDiscovery(),
+    activeGenre
+      ? null
+      : // The hero is decoration around search: render without it rather than fail the page.
+        getLandingData().catch((error) => {
+          Sentry.captureException(error);
+          return null;
+        }),
   ]);
   const collectionIds = allCollections.map((collection) => collection.id);
-  const [statuses, favorites] = user
+  const [statuses, favorites, watching] = user
     ? await Promise.all([
         getCollectionStatuses({ userId: user.id, collectionIds }),
         getCollectionFavorites({ userId: user.id, collectionIds }),
+        activeGenre ? [] : listWatchLibrary(user.id, "WATCHING"),
       ])
-    : [new Map<string, WatchStatus>(), new Set<string>()];
+    : [new Map<string, WatchStatus>(), new Set<string>(), []];
 
-  // Search spans every collection, not just the genre or discovery rows shown.
+  // Search spans every collection, not just the genre or shelves shown.
   const searchPool = allCollections.map((collection) => ({
     ...collection,
     status: statuses.get(collection.id) ?? null,
     isFavorite: user ? favorites.has(collection.id) : undefined,
   }));
-  const collectionsWithStatus = activeGenre
-    ? searchPool.filter((collection) => collection.genres.includes(activeGenre))
-    : [];
+
+  if (!searchPool.length) {
+    return (
+      <main className={PAGE_MAIN_CLASS}>
+        <EmptyCollections />
+      </main>
+    );
+  }
+
+  if (activeGenre) {
+    const inGenre = searchPool.filter((collection) =>
+      collection.genres.includes(activeGenre),
+    );
+    return (
+      <main className={PAGE_MAIN_CLASS}>
+        <div className="flex flex-col gap-6">
+          <PageHeader
+            kicker="Explore"
+            title="Collections"
+            description="Franchises in watch order, across movies, television and animation"
+          />
+          <GenreFilterBar genres={genres} activeGenre={activeGenre} />
+        </div>
+        {inGenre.length ? (
+          <CollectionBrowser collections={inGenre} searchPool={searchPool} />
+        ) : (
+          <EmptyCollections genre={activeGenre} />
+        )}
+      </main>
+    );
+  }
+
   const collectionsById = new Map(
     searchPool.map((collection) => [collection.id, collection]),
   );
-  const discoverySections = discovery
-    ? [
-        {
-          title: "Recently added & updated",
-          collections: discovery.recentlyUpdated,
-        },
-        {
-          title: "Most favorites",
-          collections: discovery.mostFavorited,
-        },
-        { title: "Most watched", collections: discovery.mostWatched },
-      ].map((section) => ({
-        ...section,
-        collections: section.collections.flatMap((collection) => {
-          const hydrated = collectionsById.get(collection.id);
-          return hydrated ? [hydrated] : [];
-        }),
-      }))
-    : [];
-  const hasContent = activeGenre
-    ? collectionsWithStatus.length > 0
-    : discoverySections.some((section) => section.collections.length > 0);
+  const hydrate = (rows: { id: string }[] = []) =>
+    rows.flatMap(({ id }) => collectionsById.get(id) ?? []);
+  const shelves = dedupeShelves(
+    [
+      {
+        title: "Recently added & updated",
+        collections: hydrate(discovery?.recentlyUpdated),
+      },
+      {
+        title: "Most favorited",
+        collections: hydrate(discovery?.mostFavorited),
+      },
+      { title: "Most watched", collections: hydrate(discovery?.mostWatched) },
+    ],
+    SHELF_SIZE,
+  );
+  const spotlight = landing?.featured ?? null;
 
   return (
-    <main className={PAGE_MAIN_CLASS}>
-      <div className="flex flex-col gap-6">
-        <PageHeader
-          kicker="Explore"
-          title="Collections"
-          description="Franchises in watch order, across movies, television and animation"
+    <main className="flex flex-1 flex-col">
+      <CollectionsSearchProvider searchPool={searchPool}>
+        <CollectionsHero
+          stats={landing?.stats ?? null}
+          spotlight={spotlight}
+          summary={
+            spotlight ? collectionsById.get(spotlight.id)?.order : undefined
+          }
         />
-        <GenreFilterBar genres={genres} activeGenre={activeGenre} />
-      </div>
-      {hasContent ? (
-        activeGenre ? (
-          <CollectionBrowser
-            collections={collectionsWithStatus}
-            searchPool={searchPool}
-          />
-        ) : (
-          <CollectionDiscovery
-            sections={discoverySections}
-            searchPool={searchPool}
-          />
-        )
-      ) : (
-        <Empty className="min-h-80 border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Library />
-            </EmptyMedia>
-            <EmptyTitle>
-              {activeGenre
-                ? `No ${activeGenre} collections`
-                : "No collections yet"}
-            </EmptyTitle>
-            <EmptyDescription>
-              {activeGenre ? (
-                <>
-                  Nothing is tagged {activeGenre} right now.{" "}
-                  <Link href="/collections" className="text-primary underline">
-                    Show all collections
-                  </Link>
-                </>
-              ) : (
-                "Curated collections will appear here when they are published."
-              )}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      )}
+        <div className={PAGE_MAIN_CLASS}>
+          {/* Above search and every row, so Undo survives both. */}
+          <WatchProvider>
+            <SearchResultsOr>
+              {user ? <ContinueWatching cards={watching} /> : null}
+              <GenreFilterBar genres={genres} activeGenre={null} />
+              {shelves.map((shelf, index) => (
+                <CollectionShelf
+                  key={shelf.title}
+                  {...shelf}
+                  eager={index === 0}
+                />
+              ))}
+              <CollectionCatalog collections={searchPool} />
+            </SearchResultsOr>
+          </WatchProvider>
+        </div>
+      </CollectionsSearchProvider>
     </main>
+  );
+}
+
+function EmptyCollections({ genre }: { genre?: string }) {
+  return (
+    <Empty className="min-h-80 border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Library />
+        </EmptyMedia>
+        <EmptyTitle>
+          {genre ? `No ${genre} collections` : "No collections yet"}
+        </EmptyTitle>
+        <EmptyDescription>
+          {genre ? (
+            <>
+              Nothing is tagged {genre} right now.{" "}
+              <Link href="/collections" className="text-primary underline">
+                Show all collections
+              </Link>
+            </>
+          ) : (
+            "Curated collections will appear here when they are published."
+          )}
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
 }

@@ -13,7 +13,7 @@ const inAnyCollection = { collections: { some: {} } } as const;
 
 export async function getLandingData() {
   return reviveDates(
-    await unstable_cache(readLandingData, ["landing-data-v3"], {
+    await unstable_cache(readLandingData, ["landing-data-v4"], {
       tags: [COLLECTIONS_TAG, DISCOVERY_TAG],
       revalidate: 300,
     })(),
@@ -44,15 +44,30 @@ async function readLandingData() {
       prisma.collection.findFirst({
         orderBy: [{ media: { _count: "desc" } }, { id: "asc" }],
         select: {
+          id: true,
           slug: true,
           name: true,
+          backdropUrl: true,
           _count: { select: { media: true } },
           media: {
             orderBy: { displayOrder: "asc" },
             select: {
+              mediaItemId: true,
+              displayOrder: true,
+              isRecommended: true,
+              seasonGroups: {
+                orderBy: { displayOrder: "asc" },
+                select: {
+                  id: true,
+                  displayOrder: true,
+                  seasons: { select: { seasonNumber: true } },
+                },
+              },
               mediaItem: {
                 select: {
                   id: true,
+                  tmdbId: true,
+                  backdropPath: true,
                   title: true,
                   posterPath: true,
                   mediaType: true,

@@ -8,6 +8,7 @@ import {
   COLLECTION_GENRES,
   type CollectionGenre,
 } from "@/features/collections/genres";
+import { summarizeOrder } from "@/features/collections/home-rules";
 import { getPrismaClient } from "@/lib/prisma";
 
 const cacheOptions = { tags: [COLLECTIONS_TAG], revalidate: 3600 };
@@ -16,7 +17,7 @@ export async function listCollections() {
   return reviveDates(
     await unstable_cache(
       readCollections,
-      ["collections", "all"],
+      ["collections", "all", "v2"],
       cacheOptions,
     )(),
   );
@@ -53,19 +54,43 @@ export async function getCollectionSummaryBySlug(slug: string) {
   )();
 }
 
-// Only the fields search and CollectionCard read: this list ships to the client.
-function readCollections() {
-  return getPrismaClient().collection.findMany({
+// Only the fields search and CollectionCard read: this list ships to the client,
+// so media rows are reduced to a scalar summary before caching.
+async function readCollections() {
+  const rows = await getPrismaClient().collection.findMany({
     select: {
       id: true,
       slug: true,
       name: true,
       genres: true,
       coverImageUrl: true,
+      updatedAt: true,
       _count: { select: { media: true } },
+      media: {
+        orderBy: { displayOrder: "asc" },
+        select: {
+          displayOrder: true,
+          seasonGroups: { select: { displayOrder: true } },
+          mediaItem: {
+            select: { mediaType: true, title: true, releaseDate: true },
+          },
+        },
+      },
     },
     orderBy: { name: "asc" },
   });
+  return rows.map(({ media, ...collection }) => ({
+    ...collection,
+    order: summarizeOrder(
+      media.map(({ displayOrder, seasonGroups, mediaItem }) => ({
+        displayOrder,
+        groupOrders: seasonGroups.map((group) => group.displayOrder),
+        mediaType: mediaItem.mediaType,
+        title: mediaItem.title,
+        releaseYear: mediaItem.releaseDate?.getUTCFullYear() ?? null,
+      })),
+    ),
+  }));
 }
 
 async function readCollectionGenres(): Promise<CollectionGenre[]> {

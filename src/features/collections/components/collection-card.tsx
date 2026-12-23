@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { cn } from "cn";
 import { resolveImage, tmdbSrcSet } from "@/lib/tmdb/images";
+import {
+  type CollectionOrderSummary,
+  formatYearSpan,
+} from "@/features/collections/home-rules";
 import { WATCH_STATUS_LABELS } from "@/features/library/watch/rules";
 
 type CollectionCardProps = {
@@ -12,11 +16,12 @@ type CollectionCardProps = {
     _count: { media: number };
     status?: "WATCHING" | "WATCHED" | null;
     isFavorite?: boolean;
+    order?: CollectionOrderSummary;
   };
   imagePriority?: ImagePriority;
 };
 
-type ImagePriority = "high" | "eager" | "lazy";
+export type ImagePriority = "high" | "eager" | "lazy";
 
 const IMAGE_LOADING = {
   high: { loading: "eager", fetchPriority: "high" },
@@ -40,6 +45,8 @@ export function CollectionCard({
   const count = collection._count.media;
   const image = resolveImage(collection.coverImageUrl, "w780");
   const srcSet = tmdbSrcSet(collection.coverImageUrl, [342, 500, 780]);
+  const { order } = collection;
+  const span = order ? formatYearSpan(order.yearStart, order.yearEnd) : null;
 
   return (
     <Link
@@ -74,6 +81,7 @@ export function CollectionCard({
         <p className="flex items-center gap-2 font-mono text-xs text-muted-foreground tabular-nums">
           <span>
             {count} {count === 1 ? "title" : "titles"}
+            {span ? ` · ${span}` : null}
           </span>
           {collection.status ? (
             <span className="flex items-center gap-1.5 font-sans">
@@ -90,7 +98,14 @@ export function CollectionCard({
             </span>
           ) : null}
         </p>
-        {collection.genres.length ? (
+        {order ? (
+          order.firstTitle ? (
+            <p className="line-clamp-1 text-xs text-muted-foreground">
+              Starts with {order.firstTitle}
+              {order.firstYear ? ` (${order.firstYear})` : null}
+            </p>
+          ) : null
+        ) : collection.genres.length ? (
           <p className="line-clamp-1 text-xs text-muted-foreground">
             {collection.genres.join(" · ")}
           </p>

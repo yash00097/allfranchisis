@@ -15,7 +15,7 @@ npm start            # serve production build
 npm run lint         # biome check (NOT eslint)
 npm run format       # biome format --write
 npm run typecheck    # tsc --noEmit
-npm test             # node --test (pure watch rules only)
+npm test             # node --test (pure watch + /collections home rules only)
 npm run db:generate  # prisma generate
 npm run db:validate  # prisma validate
 # WARNING: .env DATABASE_URL is production. db:migrate before the new code is deployed drops a column live status reads need (AGENTS.md §4).
@@ -24,7 +24,7 @@ npx prisma migrate deploy   # apply migrations (needs DATABASE_URL)
 npx prisma studio           # browse DB
 ```
 
-Validation = `npm test` + `npm run typecheck` + `npm run lint` + `npm run build`; DB-touching checks additionally need a live `DATABASE_URL`. Tests cover `src/features/library/watch/rules.ts` only.
+Validation = `npm test` + `npm run typecheck` + `npm run lint` + `npm run build`; DB-touching checks additionally need a live `DATABASE_URL`. Tests cover `src/features/library/watch/rules.ts` and `src/features/collections/home-rules.ts` only.
 
 ## Architecture
 
@@ -35,11 +35,11 @@ Next.js 16 App Router, React Server Components by default. Request flow:
 - `src/features/collections/actions.ts` — all mutations are Server Actions (`"use server"`), each starting with `requireCollectionManager()`, ending with `revalidatePath(...)`.
 - `src/features/library/actions.ts` — `setCollectionFavorite` and `setCollectionWatchlist` (user-gated via `requireCurrentUser()`, **not** manager-gated; return `{ error }`).
 - `src/features/library/watch/actions.ts` — watch Server Actions (same gating, typed input, return `{ error }`): `startWatching`, `editPlan`, `setEntryWatched`, `markAllWatched`, `setWatchStatus`, `stopTracking`, `undoAutoComplete`. `revalidateLibrary` refreshes `/collections`, affected detail routes, `/watching`, `/watched`, `/favorites`, `/watchlist`, `/franchises` (layout) and the discovery tag.
-- Client Components (`"use client"`) exist only for interaction: `site-shell`, `app-sidebar`, `site-header`, `landing-header`, `collection-browser`, `collection-manager`, `collection-media-browser`, `franchise-manager`, `collection-toggle-button` (+ `collection-favorite-button`, `collection-watchlist-button` wrappers), `WatchProvider`, `WatchPanel`, `PlanDialog`, `StateAction`, `TickButton`, `WatchCard`, `WatchLibrary`, `collection-share-button`, `theme-toggle`, `auto-scroll-row`, `genre-multiselect`, `reveal`, `tagline-reveal`, `infinite-grid`, `poster-gallery` (landing). `src/app/layout.tsx` renders `SiteShell` (with `canManageCollections` and the `sidebar_state` cookie as `defaultSidebarOpen`) and no longer contains nav markup. The interactive components receive serialized props and call Server Actions; the shell components (`site-shell`, `app-sidebar`, `site-header`, `landing-header`) render navigation and auth chrome.
+- Client Components (`"use client"`) exist only for interaction: `site-shell`, `app-sidebar`, `site-header`, `landing-header`, `collection-browser`, `collections-search`, `collection-catalog`, `collection-manager`, `collection-media-browser`, `franchise-manager`, `collection-toggle-button` (+ `collection-favorite-button`, `collection-watchlist-button` wrappers), `WatchProvider`, `WatchPanel`, `PlanDialog`, `StateAction`, `TickButton`, `WatchCard`, `WatchLibrary`, `collection-share-button`, `theme-toggle`, `auto-scroll-row`, `genre-multiselect`, `reveal`, `tagline-reveal`, `infinite-grid`, `poster-gallery` (landing). `src/app/layout.tsx` renders `SiteShell` (with `canManageCollections` and the `sidebar_state` cookie as `defaultSidebarOpen`) and no longer contains nav markup. The interactive components receive serialized props and call Server Actions; the shell components (`site-shell`, `app-sidebar`, `site-header`, `landing-header`) render navigation and auth chrome.
 
 Domain code lives in `src/features/<feature>/` (each DB module imports `server-only`; components sit in `components/`):
 
-- `collections/` — `queries.ts` read queries (`listCollections`, `getCollectionBySlug`, ...), re-exported with `discovery-queries.ts` and `landing-queries.ts` from the `@/features/collections` barrel. Public reads (and `listCollectionDiscovery`) are wrapped in `unstable_cache` with tags from `collections/cache.ts` (`collections`, `collection-discovery`, plus `franchises`); results pass through `reviveDates` because the cache JSON-serializes `Date`s. Every collection mutation must call `invalidateCollections()`; never cache per-user reads. Also `genres.ts`, `season-groups.ts`, and `actions.ts` (manager Server Actions). Components: browser, card, discovery, search, media-browser, manager, share button, season dialog, genre badges/filter bar/multiselect.
+- `collections/` — `queries.ts` read queries (`listCollections`, `getCollectionBySlug`, ...), re-exported with `discovery-queries.ts` and `landing-queries.ts` from the `@/features/collections` barrel. Public reads (and `listCollectionDiscovery`) are wrapped in `unstable_cache` with tags from `collections/cache.ts` (`collections`, `collection-discovery`, plus `franchises`); results pass through `reviveDates` because the cache JSON-serializes `Date`s. Every collection mutation must call `invalidateCollections()`; never cache per-user reads. Also `genres.ts`, `season-groups.ts`, and `actions.ts` (manager Server Actions). Components: browser, card, hero, search (+ `collections-search` hero context), shelf, catalog, continue-watching, media-browser, manager, share button, season dialog, genre badges/filter bar/multiselect.
 - `franchises/` — `queries.ts` (`listFranchises` / `getFranchiseBySlug` cached, tags `collections` + `franchises`; franchise mutations call `invalidateFranchises()`; uncached `listFranchisesForManager`), `actions.ts` (manager Server Actions), components `franchise-card`, `franchise-manager`.
 - `library/` — per-user state: `actions.ts` (favorite, watchlist), `watch/` (`rules` pure logic, `db` shared reads + `tick()`, `queries`: `getCollectionWatch` / `listWatchLibrary` / `getCollectionStatuses`, `actions`, `components`: `WatchProvider`, `WatchPanel`, `PlanDialog`, `StateAction`, `TickButton`, `WatchCard`, `WatchLibrary`), `revalidate.ts` (`revalidateLibrary`), `favorites/queries.ts`, `watchlist/queries.ts`, components `collection-toggle-button`, `collection-favorite-button`, `collection-watchlist-button`.
 - `media/components/` — `media-card`, `media-detail` (`MediaDetailView`).
@@ -76,7 +76,7 @@ Defined in `prisma/schema.prisma`; migrations in `prisma/migrations/`. Prisma 7 
 ## Gotchas
 
 - `/collections` is the home page. `/` is a marketing landing page for signed-out visitors only: `src/proxy.ts` redirects signed-in requests for `/` to `/collections`. New "go home" links, redirects, and nav defaults must target `/collections` — including `NEXT_PUBLIC_CLERK_SIGN_{IN,UP}_FALLBACK_REDIRECT_URL` in `.env` (gitignored; set it in the deployment env too).
-- `watch/rules.ts` must stay runnable by Node type stripping: no imports, `enum`, `namespace` or parameter properties; type exports via `export type`. `rules.test.ts` imports `./rules.ts`, hence `allowImportingTsExtensions` in `tsconfig.json`.
+- `watch/rules.ts` and `collections/home-rules.ts` must stay runnable by Node type stripping: no imports, `enum`, `namespace` or parameter properties; type exports via `export type`. `rules.test.ts` imports `./rules.ts`, hence `allowImportingTsExtensions` in `tsconfig.json`.
 - Mark-watched writes go through `tick()` in `watch/db.ts`, otherwise auto-complete is skipped.
 - `LayoutProps<"/">` and route-typed helpers come from Next 16's generated types — check `node_modules/next/dist/docs/` before using unfamiliar APIs.
 - Errors: unhandled errors go to Sentry automatically (`src/instrumentation*.ts`, `sentry.*.config.ts`, `next.config.ts` wraps with `withSentryConfig`). Report unexpected caught errors via `Sentry.captureException(error)`; handle expected validation failures locally.

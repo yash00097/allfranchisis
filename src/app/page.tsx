@@ -294,8 +294,8 @@ export default async function HomePage() {
       ).filter(([, value]) => value > 0)
     : [];
   const featured = content?.featured;
-  const recent = content?.discovery.recentlyUpdated ?? [];
-  const favorites = content?.discovery.mostFavorited ?? [];
+  const recent = (content?.discovery.recentlyUpdated ?? []).slice(0, 4);
+  const favorites = (content?.discovery.mostFavorited ?? []).slice(0, 4);
   const genres = content?.genres ?? [];
 
   const faqSchema = {

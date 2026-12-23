@@ -618,3 +618,22 @@ body:has(.landing-page) {
     animation: none;
   }
 }
+
+/* COLLECTIONS HOME: hero entrance on /collections. */
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.home-rise {
+  animation: home-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-rise {
+    animation: none;
+  }
+}

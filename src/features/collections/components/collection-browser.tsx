@@ -4,9 +4,11 @@ import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   CollectionCard,
+  type ImagePriority,
   imagePriorityFor,
 } from "@/features/collections/components/collection-card";
 import { CollectionSearch } from "@/features/collections/components/collection-search";
+import type { CollectionOrderSummary } from "@/features/collections/home-rules";
 import {
   Empty,
   EmptyDescription,
@@ -23,6 +25,7 @@ export type BrowserCollection = {
   _count: { media: number };
   status?: "WATCHING" | "WATCHED" | null;
   isFavorite?: boolean;
+  order?: CollectionOrderSummary;
 };
 
 export function filterByName<T extends { name: string }>(
@@ -39,10 +42,12 @@ export function CollectionGrid({
   collections,
   emptyTitle = "No collections found",
   emptyDescription = "Try a different collection name.",
+  priority = imagePriorityFor,
 }: {
   collections: BrowserCollection[];
   emptyTitle?: string;
   emptyDescription?: string;
+  priority?: (index: number) => ImagePriority;
 }) {
   return collections.length ? (
     <div className="grid items-start gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
@@ -50,7 +55,7 @@ export function CollectionGrid({
         <div key={collection.slug} className="mx-auto w-[70%] sm:w-full">
           <CollectionCard
             collection={collection}
-            imagePriority={imagePriorityFor(index)}
+            imagePriority={priority(index)}
           />
         </div>
       ))}
