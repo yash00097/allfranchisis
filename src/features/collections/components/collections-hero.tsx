@@ -5,6 +5,7 @@ import {
   HeroSearch,
   HideWhileSearching,
 } from "@/features/collections/components/collections-search";
+import { HeroStage } from "@/features/collections/components/hero-stage";
 import type { getLandingData } from "@/features/collections";
 import {
   type CollectionOrderSummary,
@@ -60,31 +61,14 @@ export function CollectionsHero({
     .join(" · ");
 
   return (
-    <section
-      aria-labelledby="collections-hero-title"
-      className="relative isolate overflow-hidden border-b border-foreground/10"
+    <HeroStage
+      labelledBy="collections-hero-title"
+      base={
+        backdrop
+          ? { src: backdrop, srcSet: tmdbSrcSet(source, [780, 1280]) }
+          : null
+      }
     >
-      {backdrop ? (
-        <>
-          <img
-            src={backdrop}
-            srcSet={tmdbSrcSet(source, [780, 1280])}
-            sizes="100vw"
-            loading="eager"
-            fetchPriority="high"
-            alt=""
-            className="absolute inset-0 -z-10 size-full object-cover"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 -z-10 bg-background/80"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 -z-10 bg-linear-to-t from-background"
-          />
-        </>
-      ) : null}
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-6 py-12 lg:py-20">
         <div className="flex flex-col gap-5">
           <h1
@@ -112,7 +96,7 @@ export function CollectionsHero({
           </HideWhileSearching>
         ) : null}
       </div>
-    </section>
+    </HeroStage>
   );
 }
 
@@ -163,8 +147,13 @@ function SpotlightOrder({
           const { mediaItem } = source;
           const poster = tmdbImage(mediaItem.posterPath, "w185");
           const type = mediaItem.mediaType === "MOVIE" ? "movie" : "tv";
+          const hoverBackdrop = tmdbImage(mediaItem.backdropPath, "w1280");
           return (
-            <li key={key} className="w-28 shrink-0 snap-start sm:w-32">
+            <li
+              key={key}
+              data-backdrop={hoverBackdrop ?? undefined}
+              className="w-28 shrink-0 snap-start sm:w-32"
+            >
               <Link
                 href={`/collections/${slug}/media/${type}/${mediaItem.tmdbId}`}
                 className="group flex flex-col gap-2 outline-none"
