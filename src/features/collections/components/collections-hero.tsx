@@ -10,9 +10,10 @@ import type { getLandingData } from "@/features/collections";
 import {
   type CollectionOrderSummary,
   formatYearSpan,
+  mostVotedBackdrop,
 } from "@/features/collections/home-rules";
 import { buildEntries } from "@/features/library/watch/rules";
-import { resolveImage, tmdbImage, tmdbSrcSet } from "@/lib/tmdb/images";
+import { tmdbImage, tmdbSrcSet } from "@/lib/tmdb/images";
 
 export type Spotlight = NonNullable<
   Awaited<ReturnType<typeof getLandingData>>["featured"]
@@ -25,18 +26,6 @@ const rise = (i: number) => ({ "--i": i }) as CSSProperties;
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
-// Sized TMDB images first: external backdrops have no variants and the backdrop is the LCP image.
-// Without one, the most-voted title is the most recognisable face of the collection.
-function backdropSource({ backdropUrl, media }: Spotlight) {
-  if (tmdbSrcSet(backdropUrl, [780])) return backdropUrl;
-  const [best] = media
-    .filter(({ mediaItem }) => mediaItem.backdropPath)
-    .sort(
-      (a, b) => (b.mediaItem.voteCount ?? 0) - (a.mediaItem.voteCount ?? 0),
-    );
-  return best?.mediaItem.backdropPath ?? backdropUrl;
-}
-
 export function CollectionsHero({
   stats,
   spotlight,
@@ -46,8 +35,10 @@ export function CollectionsHero({
   spotlight: Spotlight | null;
   summary: CollectionOrderSummary | undefined;
 }) {
-  const source = spotlight ? backdropSource(spotlight) : null;
-  const backdrop = resolveImage(source, "w1280");
+  const source = spotlight
+    ? mostVotedBackdrop(spotlight.media.map(({ mediaItem }) => mediaItem))
+    : null;
+  const backdrop = tmdbImage(source, "w1280");
   const counts: [number, string, string][] = stats
     ? [
         [stats.collectionCount, "collection", "collections"],
@@ -139,6 +130,7 @@ function SpotlightOrder({
         </Link>
       </div>
       <ol
+        data-backdrop-group
         aria-label={`${name} watch order`}
         style={rise(4)}
         className="home-rise home-strip flex snap-x gap-4 overflow-x-auto pb-2"

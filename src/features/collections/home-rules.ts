@@ -86,3 +86,17 @@ export function sortCollections<T extends Sortable>(
 ): T[] {
   return [...collections].sort(COMPARE[sort]);
 }
+
+// The most-voted title is the most recognisable face of a collection.
+export function mostVotedBackdrop(
+  items: { backdropPath: string | null; voteCount: number | null }[],
+): string | null {
+  let best: { backdropPath: string; votes: number } | null = null;
+  for (const { backdropPath, voteCount } of items) {
+    const votes = voteCount ?? 0;
+    if (backdropPath && (!best || votes > best.votes)) {
+      best = { backdropPath, votes };
+    }
+  }
+  return best?.backdropPath ?? null;
+}

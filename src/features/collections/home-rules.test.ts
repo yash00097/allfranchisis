@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   dedupeShelves,
   formatYearSpan,
+  mostVotedBackdrop,
   type OrderSource,
   sortCollections,
   summarizeOrder,
@@ -119,4 +120,18 @@ test("sortCollections: each sort, ties by name, input untouched", () => {
   assert.deepEqual(names("titles"), ["Barbie", "alien", "Dune"]);
   assert.deepEqual(names("updated"), ["Barbie", "Dune", "alien"]);
   assert.deepEqual(input, copy);
+});
+
+test("mostVotedBackdrop: highest voteCount with a backdrop wins", () => {
+  assert.equal(
+    mostVotedBackdrop([
+      { backdropPath: "/iron.jpg", voteCount: 29216 },
+      { backdropPath: null, voteCount: 99999 },
+      { backdropPath: "/avengers.jpg", voteCount: 40411 },
+      { backdropPath: "/unrated.jpg", voteCount: null },
+    ]),
+    "/avengers.jpg",
+  );
+  assert.equal(mostVotedBackdrop([{ backdropPath: null, voteCount: 5 }]), null);
+  assert.equal(mostVotedBackdrop([]), null);
 });

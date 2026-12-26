@@ -13,7 +13,7 @@ const inAnyCollection = { collections: { some: {} } } as const;
 
 export async function getLandingData() {
   return reviveDates(
-    await unstable_cache(readLandingData, ["landing-data-v5"], {
+    await unstable_cache(readLandingData, ["landing-data-v6"], {
       tags: [COLLECTIONS_TAG, DISCOVERY_TAG],
       revalidate: 300,
     })(),
@@ -47,7 +47,6 @@ async function readLandingData() {
           id: true,
           slug: true,
           name: true,
-          backdropUrl: true,
           _count: { select: { media: true } },
           media: {
             orderBy: { displayOrder: "asc" },

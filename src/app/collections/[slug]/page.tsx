@@ -5,12 +5,14 @@ import { notFound } from "next/navigation";
 import { CollectionFavoriteButton } from "@/features/library/components/collection-favorite-button";
 import { CollectionMediaBrowser } from "@/features/collections/components/collection-media-browser";
 import { CollectionShareButton } from "@/features/collections/components/collection-share-button";
+import { PageBackdrop } from "@/features/collections/components/hero-stage";
+import { mostVotedBackdrop } from "@/features/collections/home-rules";
 import { CollectionWatchlistButton } from "@/features/library/components/collection-watchlist-button";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { getCollectionBySlug } from "@/features/collections";
 import { getCollectionFavorite } from "@/features/library/favorites/queries";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
-import { resolveImage, tmdbSrcSet } from "@/lib/tmdb";
+import { resolveImage, tmdbImage } from "@/lib/tmdb";
 import { WatchPanel } from "@/features/library/watch/components/watch-panel";
 import { WatchProvider } from "@/features/library/watch/components/watch-provider";
 import { getCollectionWatch } from "@/features/library/watch/queries";
@@ -30,10 +32,15 @@ export async function generateMetadata({
   if (!collection) return {};
 
   const description = collection.description.trim() || SITE_DESCRIPTION;
-  // Poster first: WhatsApp drops preview images over ~600 KB, and TMDB w500
-  // posters are ~60 KB while backdrops may be large external files.
+  // Poster first: WhatsApp drops preview images over ~600 KB; TMDB w500 posters
+  // are ~60 KB. The fallback is a TMDB w1280 backdrop, well under that limit.
   const poster = resolveImage(collection.coverImageUrl, "w500");
-  const image = poster ?? resolveImage(collection.backdropUrl, "w1280");
+  const image =
+    poster ??
+    tmdbImage(
+      mostVotedBackdrop(collection.media.map(({ mediaItem }) => mediaItem)),
+      "w1280",
+    );
   const images = image ? [image] : undefined;
 
   return {
@@ -88,23 +95,12 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
     movies ? plural(movies, "movie") : null,
     shows ? plural(shows, "show") : null,
   ].filter(Boolean);
-  const backdrop = resolveImage(collection.backdropUrl, "w1280");
   const cover = resolveImage(collection.coverImageUrl, "w780");
 
   return (
-    <main className="flex flex-1 flex-col">
-      <section className="relative isolate overflow-hidden border-b border-foreground/10">
-        {backdrop ? (
-          <img
-            src={backdrop}
-            srcSet={tmdbSrcSet(collection.backdropUrl, [780, 1280])}
-            sizes="100vw"
-            fetchPriority="high"
-            alt=""
-            className="absolute inset-0 -z-20 h-full w-full object-cover"
-          />
-        ) : null}
-        <div className="absolute inset-0 -z-10 bg-background/85" />
+    // isolate: PageBackdrop's fixed layer must paint above the shell's opaque background.
+    <main className="isolate flex flex-1 flex-col">
+      <section className="border-b border-foreground/10">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-6 py-10 lg:flex-row lg:items-end lg:py-16">
           {cover ? (
             <img
@@ -163,11 +159,13 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
         <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-6 py-10">
           <WatchPanel view={watch} isSignedIn={!!user} />
           {media.length ? (
-            <CollectionMediaBrowser
-              media={media}
-              collectionSlug={collection.slug}
-              watch={watch?.entries}
-            />
+            <PageBackdrop>
+              <CollectionMediaBrowser
+                media={media}
+                collectionSlug={collection.slug}
+                watch={watch?.entries}
+              />
+            </PageBackdrop>
           ) : (
             <p className="border border-foreground/10 p-8 text-center text-muted-foreground">
               No titles in this collection yet

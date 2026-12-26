@@ -6,6 +6,7 @@ import { TickButton } from "@/features/library/watch/components/tick-button";
 import type { EntryWatch } from "@/features/library/watch/rules";
 import { MediaCard } from "@/features/media/components/media-card";
 import type { MediaType } from "@/generated/prisma/client";
+import { tmdbImage } from "@/lib/tmdb/images";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -48,6 +49,7 @@ type MediaEntry = {
   title: string;
   overview: string | null;
   posterPath: string | null;
+  backdropPath: string | null;
   releaseDate: Date | null;
   voteAverage: number | null;
   isAnimated: boolean;
@@ -149,11 +151,20 @@ export function CollectionMediaBrowser({
         </Select>
       </div>
       {visibleMedia.length ? (
-        <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4 xl:grid-cols-5">
+        <div
+          data-backdrop-group
+          className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4 xl:grid-cols-5"
+        >
           {visibleMedia.map((item) => {
             const entry = watch?.[item.key];
             return (
-              <div key={item.key} className="relative">
+              <div
+                key={item.key}
+                data-backdrop={
+                  tmdbImage(item.backdropPath, "w1280") ?? undefined
+                }
+                className="relative"
+              >
                 <MediaCard
                   media={item}
                   position={positions.get(item.key)}

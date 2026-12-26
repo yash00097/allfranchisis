@@ -102,7 +102,6 @@ export async function createCollection(formData: FormData) {
       description,
       genres: genresFromForm(formData),
       coverImageUrl: text(formData, "coverImageUrl") || null,
-      backdropUrl: text(formData, "backdropUrl") || null,
     },
   });
   invalidateCollections();
@@ -129,7 +128,6 @@ export async function updateCollection(formData: FormData) {
       description,
       genres: genresFromForm(formData),
       coverImageUrl: text(formData, "coverImageUrl") || null,
-      backdropUrl: text(formData, "backdropUrl") || null,
     },
   });
   invalidateCollections();

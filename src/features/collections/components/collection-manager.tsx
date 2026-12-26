@@ -69,7 +69,6 @@ type ManagerCollection = {
   description: string;
   genres: string[];
   coverImageUrl: string | null;
-  backdropUrl: string | null;
   media: ManagerMedia[];
 };
 
@@ -169,7 +168,6 @@ export function CollectionManager({
               placeholder="Optional, generated from name"
             />
             <Field label="Cover image URL or TMDB path" name="coverImageUrl" />
-            <Field label="Backdrop image URL or TMDB path" name="backdropUrl" />
             <label className="grid gap-2 md:col-span-2">
               <Label htmlFor="description">Description</Label>
               <Textarea id="description" name="description" required />
@@ -335,7 +333,6 @@ function ManagedCollection({
     name: collection.name,
     slug: collection.slug,
     coverImageUrl: collection.coverImageUrl ?? "",
-    backdropUrl: collection.backdropUrl ?? "",
     description: collection.description,
   };
   const [draft, setDraft] = useState(initialDraft);
@@ -346,7 +343,6 @@ function ManagedCollection({
     draft.name !== initialDraft.name ||
     draft.slug !== initialDraft.slug ||
     draft.coverImageUrl !== initialDraft.coverImageUrl ||
-    draft.backdropUrl !== initialDraft.backdropUrl ||
     draft.description !== initialDraft.description ||
     [...genres].sort().join("|") !==
       [...(collection.genres ?? [])].sort().join("|");
@@ -380,12 +376,6 @@ function ManagedCollection({
             name="coverImageUrl"
             value={draft.coverImageUrl}
             onChange={setDraftField("coverImageUrl")}
-          />
-          <Field
-            label="Backdrop image"
-            name="backdropUrl"
-            value={draft.backdropUrl}
-            onChange={setDraftField("backdropUrl")}
           />
           <label className="grid gap-2 md:col-span-2">
             <Label htmlFor={`description-${collection.id}`}>Description</Label>

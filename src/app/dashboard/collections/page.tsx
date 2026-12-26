@@ -54,7 +54,6 @@ export default async function ManageCollectionsPage() {
           description: collection.description,
           genres: collection.genres ?? [],
           coverImageUrl: collection.coverImageUrl,
-          backdropUrl: collection.backdropUrl,
           media: collection.media.map(
             ({ mediaItem, displayOrder, seasonGroups, isRecommended }) => ({
               id: mediaItem.id,
