@@ -34,7 +34,7 @@ export function CollectionCatalog({
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 className="flex items-baseline gap-3 font-heading text-2xl font-medium">
+        <h2 className="flex items-baseline gap-2 font-heading text-2xl font-medium">
           All collections
           <span className="font-mono text-sm text-muted-foreground tabular-nums">
             {collections.length}
@@ -44,7 +44,10 @@ export function CollectionCatalog({
           value={sort}
           onValueChange={(value) => value && setSort(value as CatalogSort)}
         >
-          <SelectTrigger aria-label="Sort collections" className="min-w-44">
+          <SelectTrigger
+            aria-label="Sort collections"
+            className="min-w-44 gap-2 border-(--glass-line) px-4 py-2 glass-control data-[size=default]:h-10 dark:bg-(--glass-bg-strong) dark:hover:bg-(--glass-bg-strong)"
+          >
             <SelectValue>
               {(value: CatalogSort) =>
                 CATALOG_SORTS.find((option) => option.value === value)?.label

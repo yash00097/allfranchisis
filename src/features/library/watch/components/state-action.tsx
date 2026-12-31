@@ -21,7 +21,7 @@ export function StateAction({
   onEditPlan?: () => void;
 }) {
   const row = cn(
-    "flex gap-3",
+    "flex gap-3 glass:gap-4",
     layout === "panel" ? "flex-wrap items-center" : "flex-col items-start",
   );
 
@@ -30,7 +30,10 @@ export function StateAction({
       <div className={row}>
         <p className="text-sm">
           <span className="text-muted-foreground">Next up: </span>
-          <Link href={nextUp.href} className="hover:text-primary">
+          <Link
+            href={nextUp.href}
+            className="hover:text-primary glass:decoration-primary glass:underline-offset-4 glass:hover:text-foreground glass:hover:underline"
+          >
             {nextUp.label}
           </Link>
         </p>

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type CSSProperties,
   createContext,
   type ReactNode,
   useContext,
@@ -44,7 +45,7 @@ export function CollectionsSearchProvider({
   );
 }
 
-export function HeroSearch() {
+export function HeroSearch({ style }: { style?: CSSProperties }) {
   const { query, setQuery, searchPool } = useSearch();
   const count = query.trim() ? filterByName(searchPool, query).length : null;
   return (
@@ -53,8 +54,8 @@ export function HeroSearch() {
         value={query}
         onChange={setQuery}
         placeholder={`Search ${searchPool.length} collections`}
-        className="w-full max-w-xl"
-        inputClassName="h-12 bg-background/80 text-base"
+        style={style}
+        className="home-rise w-full max-w-xl backdrop-blur-xl"
       />
       <p id="collections-search-status" role="status" className="sr-only">
         {count === null

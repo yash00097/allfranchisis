@@ -59,9 +59,10 @@ export function CollectionsHero({
           ? { src: backdrop, srcSet: tmdbSrcSet(source, [780, 1280]) }
           : null
       }
+      ambientSrc={tmdbImage(source, "w300")}
     >
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-6 py-12 lg:py-20">
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-6">
           <h1
             id="collections-hero-title"
             style={rise(0)}
@@ -77,9 +78,7 @@ export function CollectionsHero({
               {statLine}
             </p>
           ) : null}
-          <div style={rise(2)} className="home-rise">
-            <HeroSearch />
-          </div>
+          <HeroSearch style={rise(2)} />
         </div>
         {spotlight?.media.length ? (
           <HideWhileSearching>
@@ -106,8 +105,11 @@ function SpotlightOrder({
   const entries = all.slice(0, STRIP_LENGTH);
 
   return (
-    <div className="home-strip-wrap flex flex-col gap-5">
-      <div style={rise(3)} className="home-rise flex flex-col gap-1">
+    <div
+      style={rise(3)}
+      className="home-strip-wrap home-rise glass-panel flex flex-col gap-6 p-4 sm:p-6"
+    >
+      <div className="flex flex-col">
         <p className="text-sm text-muted-foreground">Spotlight</p>
         <h2 className="font-heading text-2xl font-medium">{name}</h2>
         <p className="font-mono text-xs text-muted-foreground tabular-nums">
@@ -123,7 +125,7 @@ function SpotlightOrder({
         <Link
           href={`/collections/${slug}`}
           prefetch
-          className="mt-1 inline-flex w-fit items-center gap-1.5 text-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="mt-2 inline-flex w-fit items-center gap-2 text-sm text-foreground underline decoration-primary underline-offset-4 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           See the watch order
           <ArrowRight aria-hidden="true" className="size-4" />
@@ -132,8 +134,7 @@ function SpotlightOrder({
       <ol
         data-backdrop-group
         aria-label={`${name} watch order`}
-        style={rise(4)}
-        className="home-rise home-strip flex snap-x gap-4 overflow-x-auto pb-2"
+        className="home-strip flex snap-x gap-4 overflow-x-auto pb-2"
       >
         {entries.map(({ key, seasonLabel, source }, index) => {
           const { mediaItem } = source;
@@ -150,7 +151,7 @@ function SpotlightOrder({
                 href={`/collections/${slug}/media/${type}/${mediaItem.tmdbId}`}
                 className="group flex flex-col gap-2 outline-none"
               >
-                <div className="aspect-2/3 overflow-hidden bg-muted ring-1 ring-foreground/10 transition-transform group-hover:ring-foreground/40 group-focus-visible:ring-2 group-focus-visible:ring-ring motion-safe:group-hover:-translate-y-1">
+                <div className="aspect-2/3 overflow-hidden bg-muted ring-1 ring-foreground/10 transition-transform group-hover:ring-foreground/40 group-focus-visible:ring-2 group-focus-visible:ring-ring motion-safe:group-hover:-translate-y-2">
                   {poster ? (
                     <img
                       src={poster}
@@ -166,7 +167,7 @@ function SpotlightOrder({
                   <span className="font-mono text-muted-foreground tabular-nums">
                     #{String(index + 1).padStart(2, "0")}
                   </span>
-                  <span className="line-clamp-1 group-hover:text-primary">
+                  <span className="line-clamp-1 decoration-primary underline-offset-4 group-hover:underline">
                     {mediaItem.title}
                     {seasonLabel ? ` · ${seasonLabel}` : null}
                   </span>
@@ -180,7 +181,7 @@ function SpotlightOrder({
           <Link
             href={`/collections/${slug}`}
             aria-label={`See all ${all.length} entries of ${name}`}
-            className="flex aspect-2/3 items-center justify-center border border-foreground/15 text-sm text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+            className="flex aspect-2/3 items-center justify-center border border-foreground/15 text-sm transition-colors hover:border-foreground/40"
           >
             See all {all.length}
           </Link>

@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { PAGE_MAIN_CLASS } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -13,7 +14,7 @@ function LoadingStatus() {
 
 function PosterSkeleton() {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 glass:gap-4 glass:p-2 glass:pb-4 glass:glass-tile">
       <Skeleton className="aspect-2/3 w-full" />
       <Skeleton className="h-4 w-3/4" />
       <Skeleton className="h-3 w-1/2" />
@@ -59,44 +60,57 @@ export function ListPageSkeleton({ search = true }: { search?: boolean }) {
 /** /collections: hero (title, search, spotlight strip), genre chip row, shelves. */
 export function CollectionsPageSkeleton() {
   return (
-    <main className="flex flex-1 flex-col" aria-busy="true">
+    <main
+      data-surface="glass"
+      className="isolate flex flex-1 flex-col contain-inline-size"
+      aria-busy="true"
+    >
       <LoadingStatus />
-      <section className="border-b border-foreground/10">
+      <section>
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-6 py-12 lg:py-20">
-          <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-10 w-3/4 max-w-3xl sm:h-14" />
-              <Skeleton className="h-10 w-1/2 max-w-xl sm:h-14" />
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-col">
+              <Skeleton className="h-12 w-3/4 max-w-3xl sm:h-16" />
+              <Skeleton className="h-12 w-1/2 max-w-xl sm:h-16" />
+              {/* The headline takes three lines on phones. */}
+              <Skeleton className="h-12 w-1/4 sm:hidden" />
             </div>
-            <Skeleton className="h-4 w-64" />
+            <Skeleton className="h-12 w-64 sm:h-6" />
             <Skeleton className="h-12 w-full max-w-xl" />
           </div>
-          <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-2">
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-7 w-56" />
-              <Skeleton className="h-4 w-40" />
+          <div className="home-strip-wrap flex flex-col gap-6 p-4 glass-panel sm:p-6">
+            <div className="flex flex-col">
+              <Skeleton className="my-1 h-4 w-20" />
+              <Skeleton className="my-1 h-6 w-56" />
+              <Skeleton className="my-1 h-4 w-40" />
+              <Skeleton className="my-1 h-4 w-48" />
+              <Skeleton className="mt-3 mb-1 h-4 w-36" />
             </div>
-            <div className="flex gap-4 overflow-hidden">
-              {range(8).map((i) => (
-                <Skeleton
-                  key={i}
-                  className="aspect-2/3 w-28 shrink-0 sm:w-32"
-                />
+            {/* Same class as the real strip, so the same number of posters fits. */}
+            <ul
+              aria-hidden="true"
+              className="home-strip flex gap-4 overflow-hidden pb-2"
+            >
+              {range(11).map((i) => (
+                <li key={i} className="w-28 shrink-0 sm:w-32">
+                  <Skeleton className="mb-2 aspect-2/3" />
+                  <Skeleton className="my-1 h-4 w-8" />
+                  <Skeleton className="mt-3 mb-1 h-4 w-3/4" />
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </div>
       </section>
-      <div className={PAGE_MAIN_CLASS}>
+      <div className={cn(PAGE_MAIN_CLASS, "gap-16 py-16")}>
         <div className="flex gap-2 overflow-hidden">
           {range(8).map((i) => (
-            <Skeleton key={i} className="h-8 w-24 shrink-0" />
+            <Skeleton key={i} className="h-10 w-24 shrink-0" />
           ))}
         </div>
         {range(2).map((i) => (
-          <section key={i} className="flex flex-col gap-4">
-            <Skeleton className="h-6 w-48" />
+          <section key={i} className="flex flex-col gap-6">
+            <Skeleton className="h-8 w-48" />
             <CardGridSkeleton count={4} />
           </section>
         ))}

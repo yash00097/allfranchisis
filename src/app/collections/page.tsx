@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { cn } from "cn";
 import { Library } from "lucide-react";
 import Link from "next/link";
 import { CollectionBrowser } from "@/features/collections/components/collection-browser";
@@ -18,6 +19,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { AmbientLight } from "@/components/ambient-light";
 import { PAGE_MAIN_CLASS, PageHeader } from "@/components/page-header";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import {
@@ -35,10 +37,14 @@ import {
   listWatchLibrary,
 } from "@/features/library/watch/queries";
 import type { WatchStatus } from "@/features/library/watch/rules";
+import { resolveImage } from "@/lib/tmdb/images";
 
 export const dynamic = "force-dynamic";
 
 const SHELF_SIZE = 8;
+
+// `contain-inline-size`: the scrolling rows must not set the page's minimum width.
+const SURFACE_CLASS = "isolate contain-inline-size";
 
 export default async function CollectionsPage({
   searchParams,
@@ -89,7 +95,8 @@ export default async function CollectionsPage({
       collection.genres.includes(activeGenre),
     );
     return (
-      <main className={PAGE_MAIN_CLASS}>
+      <main data-surface="glass" className={cn(PAGE_MAIN_CLASS, SURFACE_CLASS)}>
+        <AmbientLight src={resolveImage(inGenre[0]?.coverImageUrl, "w342")} />
         <div className="flex flex-col gap-6">
           <PageHeader
             kicker="Explore"
@@ -129,7 +136,10 @@ export default async function CollectionsPage({
   const spotlight = landing?.featured ?? null;
 
   return (
-    <main className="flex flex-1 flex-col">
+    <main
+      data-surface="glass"
+      className={cn("flex flex-1 flex-col", SURFACE_CLASS)}
+    >
       <CollectionsSearchProvider searchPool={searchPool}>
         <CollectionsHero
           stats={landing?.stats ?? null}
@@ -138,7 +148,7 @@ export default async function CollectionsPage({
             spotlight ? collectionsById.get(spotlight.id)?.order : undefined
           }
         />
-        <div className={PAGE_MAIN_CLASS}>
+        <div className={cn(PAGE_MAIN_CLASS, "gap-16 py-16")}>
           {/* Above search and every row, so Undo survives both. */}
           <WatchProvider>
             <SearchResultsOr>
@@ -174,7 +184,10 @@ function EmptyCollections({ genre }: { genre?: string }) {
           {genre ? (
             <>
               Nothing is tagged {genre} right now.{" "}
-              <Link href="/collections" className="text-primary underline">
+              <Link
+                href="/collections"
+                className="text-foreground underline decoration-primary underline-offset-4"
+              >
                 Show all collections
               </Link>
             </>
