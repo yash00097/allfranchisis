@@ -43,12 +43,15 @@ export function MediaCard({
   return (
     <Link
       href={collectionSlug ? `/collections/${collectionSlug}${path}` : path}
-      className={cn(
-        "group flex flex-col gap-3 outline-none",
-        muted && "opacity-50",
-      )}
+      className="group glass-tile flex h-full flex-col gap-4 p-2 pb-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
     >
-      <div className="relative aspect-2/3 overflow-hidden bg-muted ring-1 ring-foreground/10 transition-[box-shadow] group-hover:ring-foreground/40 group-focus-visible:ring-2 group-focus-visible:ring-ring">
+      <div
+        className={cn(
+          "relative aspect-2/3 overflow-hidden bg-muted ring-1 ring-foreground/10 transition-[box-shadow] group-hover:ring-foreground/40",
+          // The poster dims, not the text, which must stay readable.
+          muted && "opacity-50",
+        )}
+      >
         {media.posterPath ? (
           <img
             src={tmdbImage(media.posterPath, "w500") ?? undefined}
@@ -67,17 +70,17 @@ export function MediaCard({
           </div>
         )}
         {recommended ? (
-          <span className="absolute top-2 left-2 bg-primary px-1.5 py-0.5 text-[11px] font-medium text-primary-foreground">
+          <span className="absolute bottom-2 left-2 bg-primary px-2 text-xs font-medium text-primary-foreground">
             Recommended
           </span>
         ) : null}
       </div>
-      <div className="flex flex-col gap-1">
-        <h2 className="line-clamp-2 font-heading leading-snug font-medium transition-colors group-hover:text-primary">
+      <div className="flex flex-col">
+        <h2 className="line-clamp-2 font-heading font-medium">
           {media.title}
           {media.seasonLabel ? ` (${media.seasonLabel})` : ""}
         </h2>
-        <p className="flex flex-wrap justify-between gap-x-2 gap-y-1 font-mono text-xs text-muted-foreground tabular-nums">
+        <p className="flex flex-wrap justify-between gap-x-2 font-mono text-xs text-muted-foreground tabular-nums">
           <span>{meta.join(" · ")}</span>
           {media.voteAverage != null ? (
             <span className="shrink-0">

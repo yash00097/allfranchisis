@@ -196,7 +196,7 @@ export function CollectionManager({
                 id="targetCollection"
                 value={selectedCollection}
                 onChange={(event) => setSelectedCollection(event.target.value)}
-                className="h-8 border border-input bg-background px-2 text-sm"
+                className="glass-control h-10 w-full px-4 text-sm [&>option]:bg-popover [&>option]:text-popover-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {collections.map((collection) => (
                   <option key={collection.id} value={collection.id}>
@@ -229,7 +229,7 @@ export function CollectionManager({
           {searchResults.map((result) => (
             <div
               key={`${result.mediaType}-${result.id}`}
-              className="flex gap-3 border p-3"
+              className="glass-control flex flex-wrap gap-4 p-4 sm:flex-nowrap"
             >
               <div className="size-16 shrink-0 overflow-hidden bg-muted">
                 {result.posterPath ? (
@@ -242,7 +242,7 @@ export function CollectionManager({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap gap-2">
-                  <h3 className="font-semibold">{result.title}</h3>
+                  <h3 className="font-medium">{result.title}</h3>
                   <Badge variant="outline">
                     {result.mediaType === "MOVIE" ? "Movie" : "TV"}
                   </Badge>
@@ -298,7 +298,7 @@ export function CollectionManager({
         />
       ) : null}
       {!collections.length ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyTitle>No collections yet</EmptyTitle>
             <EmptyDescription>
@@ -351,10 +351,10 @@ function ManagedCollection({
       <CardHeader>
         <CardTitle>{collection.name}</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">
+      <CardContent className="flex flex-col gap-6">
         <form
           action={(formData) => handleMutation(updateCollection, formData)}
-          className="grid gap-3 md:grid-cols-2"
+          className="grid gap-4 md:grid-cols-2"
         >
           <input type="hidden" name="id" value={collection.id} />
           <Field
@@ -399,8 +399,8 @@ function ManagedCollection({
             Save changes
           </Button>
         </form>
-        <div className="flex flex-col gap-2 border-t pt-4">
-          <h3 className="font-semibold">Media order</h3>
+        <div className="flex flex-col gap-4 border-t border-foreground/10 pt-6">
+          <h3 className="font-medium">Media order</h3>
           {entries.map((entry, index) => {
             const media = collection.media.find(
               (item) => item.id === entry.mediaItemId,
@@ -413,7 +413,7 @@ function ManagedCollection({
             return (
               <div
                 key={entry.key}
-                className="flex items-center gap-3 border p-2"
+                className="glass-control flex flex-wrap items-center gap-4 p-4"
               >
                 <div className="size-10 shrink-0 overflow-hidden bg-muted">
                   {entry.posterPath ? (
@@ -424,7 +424,8 @@ function ManagedCollection({
                     />
                   ) : null}
                 </div>
-                <span className="min-w-0 flex-1 truncate">
+                {/* Under `sm` the title takes the rest of the first line; the buttons wrap below. */}
+                <span className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] truncate sm:basis-0">
                   {entry.title}
                   {entry.seasonNumbers.length
                     ? ` (${formatSeasonRange(entry.seasonNumbers)})`
@@ -468,7 +469,7 @@ function ManagedCollection({
                 ) : null}
                 <Button
                   type="button"
-                  size="sm"
+                  size="icon-sm"
                   variant="ghost"
                   disabled={index === 0}
                   onClick={() => setEntries(move(entries, index, -1))}
@@ -478,7 +479,7 @@ function ManagedCollection({
                 </Button>
                 <Button
                   type="button"
-                  size="sm"
+                  size="icon-sm"
                   variant="ghost"
                   disabled={index === entries.length - 1}
                   onClick={() => setEntries(move(entries, index, 1))}
@@ -584,7 +585,7 @@ function MediaOrderForm({
   }
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-4">
       <Button
         type="button"
         variant="outline"
@@ -598,7 +599,7 @@ function MediaOrderForm({
             : "Save media order"}
       </Button>
       {status === "saved" ? (
-        <output className="text-sm text-emerald-600">Media order saved.</output>
+        <output className="text-sm text-foreground">Media order saved.</output>
       ) : null}
       {status === "error" ? (
         <p className="text-sm text-destructive" role="alert">

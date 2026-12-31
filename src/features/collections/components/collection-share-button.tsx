@@ -42,11 +42,8 @@ export function CollectionShareButton({ name }: { name: string }) {
       <Button
         type="button"
         variant="outline"
-        size="icon"
-        className={cn(
-          "size-11 bg-background dark:bg-background dark:hover:bg-muted",
-          copied && "text-primary hover:text-primary",
-        )}
+        size="icon-lg"
+        className={cn(copied && "text-primary")}
         aria-label={copied ? "Link copied" : `Share ${name}`}
         onClick={share}
       >
@@ -62,7 +59,7 @@ export function CollectionShareButton({ name }: { name: string }) {
       {error ? (
         <p
           role="alert"
-          className="max-w-64 border bg-background p-2 text-sm text-destructive"
+          className="max-w-64 glass-popup p-2 text-sm text-destructive"
         >
           {error}
         </p>

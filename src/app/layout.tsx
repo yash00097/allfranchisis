@@ -13,6 +13,22 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
 };
 
+// Clerk renders its own windows; these give them the popup glass. `!` beats its styles.
+const CLERK_ELEMENTS = {
+  cardBox: "glass-popup! rounded-none!",
+  userButtonPopoverCard: "glass-popup! rounded-none!",
+  card: "[background:none]! rounded-none! shadow-none!",
+  userButtonPopoverMain: "[background:none]!",
+  footer: "[background:none]! [&>*]:[background:none]!",
+  userButtonPopoverFooter: "[background:none]! [&>*]:[background:none]!",
+  formFieldInput: "glass-control! rounded-none!",
+  socialButtonsBlockButton: "glass-control! rounded-none!",
+  formButtonPrimary: "rounded-none!",
+  socialButtonsBlockButtonText: "text-foreground!",
+  footerActionLink:
+    "text-foreground! underline! decoration-primary! underline-offset-4!",
+};
+
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const { userId } = await auth();
   const canManageCollections = userId ? await isCollectionManager() : false;
@@ -24,7 +40,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <ClerkProvider
-          appearance={{ theme: shadcn }}
+          appearance={{ theme: shadcn, elements: CLERK_ELEMENTS }}
           afterSignOutUrl="/collections"
         >
           <SiteShell

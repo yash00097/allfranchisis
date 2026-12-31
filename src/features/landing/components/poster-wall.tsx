@@ -12,7 +12,8 @@ const VARIANTS = {
     columns: 4,
     wrapper: "landing-wall--enter lg:left-auto lg:w-[70%]",
     grid: "grid-cols-3 lg:grid-cols-4",
-    scrim: "bg-landing-bg/80 lg:bg-landing-bg/25",
+    scrim:
+      "bg-landing-bg/80 lg:bg-transparent lg:bg-linear-to-r lg:from-landing-bg/80 lg:via-landing-bg/70 lg:via-25% lg:to-landing-bg/25 lg:to-45%",
   },
   // Muted full-width wall behind the final CTA, bookending the hero.
   backdrop: {
@@ -85,14 +86,14 @@ export function PosterWall({
       ) : (
         <div
           className={cn(
-            "-top-1/4 absolute inset-x-0 grid h-[150%] rotate-[-8deg] scale-110 gap-3",
+            "-top-1/4 absolute inset-x-0 grid h-[150%] rotate-[-8deg] scale-110 gap-4",
             grid,
           )}
         >
           {wall.map((column, columnIndex) => (
             <div
               key={DURATIONS[columnIndex]}
-              className="landing-wall__column flex flex-col gap-3 last:hidden lg:last:flex"
+              className="landing-wall__column flex flex-col gap-4 last:hidden lg:last:flex"
               style={{
                 ["--drift-duration" as string]: DURATIONS[columnIndex],
                 marginTop: columnIndex % 2 ? "-12%" : 0,

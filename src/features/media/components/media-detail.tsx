@@ -2,6 +2,8 @@ import { ArrowLeft, CalendarDays, Clapperboard, Tv } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { AmbientSource } from "@/components/ambient-light";
+import { HeroArtwork } from "@/components/hero-artwork";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -52,9 +54,8 @@ export async function MediaDetailView({
     return (
       <MediaShell
         title={movie.title}
-        backdrop={tmdbImage(movie.backdrop_path, "w1280")}
-        backdropSrcSet={tmdbSrcSet(movie.backdrop_path, [780, 1280])}
-        poster={tmdbImage(movie.poster_path, "w500")}
+        backdropPath={movie.backdrop_path}
+        posterPath={movie.poster_path}
         backHref={backHref}
         backLabel={backLabel}
       >
@@ -94,10 +95,68 @@ export async function MediaDetailView({
   return (
     <MediaShell
       title={tv.name}
-      backdrop={tmdbImage(tv.backdrop_path, "w1280")}
-      backdropSrcSet={tmdbSrcSet(tv.backdrop_path, [780, 1280])}
-      poster={tmdbImage(tv.poster_path, "w500")}
-      alignPosterTop
+      backdropPath={tv.backdrop_path}
+      posterPath={tv.poster_path}
+      episodes={
+        <section className="flex flex-col gap-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 className="font-heading text-2xl font-medium">
+              Season {season.season_number}
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {Array.from(
+                { length: tv.number_of_seasons ?? 0 },
+                (_, index) => index + 1,
+              ).map((number) => (
+                <Link
+                  key={number}
+                  href={`${basePath}/media/tv/${tmdbId}?season=${number}`}
+                  className={buttonVariants({
+                    size: "sm",
+                    variant: number === seasonNumber ? "default" : "outline",
+                  })}
+                >
+                  {number}
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-4">
+            {season.episodes?.map((episode) => (
+              <article key={episode.id} className="glass-tile flex gap-4 p-4">
+                <div className="hidden aspect-video w-40 shrink-0 overflow-hidden bg-muted sm:block">
+                  {episode.still_path ? (
+                    <img
+                      src={tmdbImage(episode.still_path, "w300") ?? undefined}
+                      loading="lazy"
+                      decoding="async"
+                      width={300}
+                      height={169}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  ) : null}
+                </div>
+                <div className="flex min-w-0 flex-col">
+                  <p className="text-xs text-muted-foreground">
+                    Episode {episode.episode_number} ·{" "}
+                    {formatDate(episode.air_date)}
+                  </p>
+                  <h3 className="font-medium">
+                    {episode.name || "Untitled episode"}
+                  </h3>
+                  <p className="max-w-prose text-sm text-muted-foreground">
+                    {episode.overview || "No episode overview is available."}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    TMDB rating: {episode.vote_average?.toFixed(1) ?? "N/A"}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      }
       backHref={backHref}
       backLabel={backLabel}
     >
@@ -119,133 +178,74 @@ export async function MediaDetailView({
         ]}
       />
       <GenreList genres={tv.genres?.map((genre) => genre.name) ?? []} />
-      <section className="flex flex-col gap-4 border-t pt-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-heading text-2xl font-semibold">
-            Season {season.season_number}
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {Array.from(
-              { length: tv.number_of_seasons ?? 0 },
-              (_, index) => index + 1,
-            ).map((number) => (
-              <Link
-                key={number}
-                href={`${basePath}/media/tv/${tmdbId}?season=${number}`}
-                className={buttonVariants({
-                  size: "sm",
-                  variant: number === seasonNumber ? "default" : "outline",
-                })}
-              >
-                {number}
-              </Link>
-            ))}
-          </div>
-        </div>
-        <div className="grid gap-3">
-          {season.episodes?.map((episode) => (
-            <article key={episode.id} className="flex gap-4 border p-4">
-              <div className="hidden aspect-video w-40 shrink-0 overflow-hidden bg-muted sm:block">
-                {episode.still_path ? (
-                  <img
-                    src={tmdbImage(episode.still_path, "w300") ?? undefined}
-                    loading="lazy"
-                    decoding="async"
-                    width={300}
-                    height={169}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                ) : null}
-              </div>
-              <div className="flex flex-col gap-1">
-                <p className="text-xs text-muted-foreground">
-                  Episode {episode.episode_number} ·{" "}
-                  {formatDate(episode.air_date)}
-                </p>
-                <h3 className="font-semibold">
-                  {episode.name || "Untitled episode"}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {episode.overview || "No episode overview is available."}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  TMDB rating: {episode.vote_average?.toFixed(1) ?? "N/A"}
-                </p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
     </MediaShell>
   );
 }
 
 function MediaShell({
   title,
-  backdrop,
-  backdropSrcSet,
-  poster,
-  alignPosterTop = false,
+  backdropPath,
+  posterPath,
   backHref,
   backLabel,
+  episodes,
   children,
 }: {
   title: string;
-  backdrop: string | null;
-  backdropSrcSet?: string;
-  poster: string | null;
-  alignPosterTop?: boolean;
+  backdropPath: string | null | undefined;
+  posterPath: string | null | undefined;
   backHref: string;
   backLabel: string;
+  episodes?: ReactNode;
   children: ReactNode;
 }) {
+  const poster = tmdbImage(posterPath, "w500");
   return (
     <main className="flex flex-1 flex-col">
-      <section className="relative isolate overflow-hidden border-b">
-        {backdrop ? (
-          <img
-            src={backdrop}
-            srcSet={backdropSrcSet}
-            sizes={backdropSrcSet ? "100vw" : undefined}
-            fetchPriority="high"
-            alt=""
-            className="absolute inset-0 -z-20 h-full w-full object-cover"
-          />
-        ) : null}
-        <div className="absolute inset-0 -z-10 bg-background/90" />
-        <div
-          className={`mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-10 lg:flex-row lg:py-16 ${alignPosterTop ? "lg:items-start" : "lg:items-end"}`}
-        >
-          {poster ? (
-            <img
-              src={poster}
-              fetchPriority="high"
-              alt={`${title} poster`}
-              className="aspect-2/3 w-48 object-cover shadow-lg"
-            />
-          ) : null}
-          <div className="flex max-w-3xl flex-col gap-4">
-            <Link
-              href={backHref}
-              className={`${buttonVariants({ variant: "ghost" })} w-fit px-0`}
-            >
-              <ArrowLeft /> {backLabel}
-            </Link>
-            <h1 className="font-heading text-4xl font-bold tracking-tight lg:text-6xl">
-              {title}
-            </h1>
-            {children}
+      <AmbientSource
+        src={tmdbImage(backdropPath, "w300") ?? tmdbImage(posterPath, "w342")}
+      />
+      <section className="relative isolate">
+        <HeroArtwork
+          src={tmdbImage(backdropPath, "w1280")}
+          srcSet={tmdbSrcSet(backdropPath, [780, 1280])}
+          scrim="full"
+        />
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-16">
+          <Link
+            href={backHref}
+            className="flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" /> {backLabel}
+          </Link>
+          <div className="glass-panel flex flex-col gap-8 p-6 lg:flex-row">
+            {poster ? (
+              <img
+                src={poster}
+                fetchPriority="high"
+                alt={`${title} poster`}
+                className="aspect-2/3 w-48 self-start object-cover ring-1 ring-foreground/10 lg:w-64"
+              />
+            ) : null}
+            <div className="flex min-w-0 max-w-3xl flex-col gap-6">
+              <h1 className="font-heading text-4xl font-medium tracking-tight wrap-anywhere sm:text-6xl">
+                {title}
+              </h1>
+              {children}
+            </div>
           </div>
         </div>
       </section>
+      {episodes ? (
+        <div className="mx-auto w-full max-w-7xl px-6 pb-16">{episodes}</div>
+      ) : null}
     </main>
   );
 }
 
 function MediaFacts({ items }: { items: string[][] }) {
   return (
-    <div className="grid gap-3 text-sm sm:grid-cols-2">
+    <div className="grid gap-2 text-sm sm:grid-cols-2">
       {items.map(([label, value]) => (
         <div
           key={label}
@@ -265,7 +265,7 @@ function GenreList({ genres }: { genres: string[] }) {
   return genres.length ? (
     <div className="flex flex-wrap gap-2">
       {genres.map((genre) => (
-        <Badge key={genre} variant="secondary">
+        <Badge key={genre} variant="outline">
           {genre}
         </Badge>
       ))}

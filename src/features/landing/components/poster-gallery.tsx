@@ -457,9 +457,9 @@ export function PosterGallery({ items }: { items: GalleryItem[] }) {
               // biome-ignore lint/suspicious/noArrayIndexKey: fixed-order repeats of a static list
               key={i}
               aria-hidden={i >= items.length || undefined}
-              className="flex w-[112px] shrink-0 flex-col gap-3 will-change-transform sm:w-[136px] lg:w-[168px]"
+              className="flex w-[112px] shrink-0 flex-col gap-2 will-change-transform sm:w-[136px] lg:w-[168px]"
             >
-              <div className="flex items-center gap-3" aria-hidden="true">
+              <div className="flex items-center gap-2" aria-hidden="true">
                 <span className="landing-mono caption-3 text-primary">
                   {String(index + 1).padStart(2, "0")}
                 </span>
@@ -481,12 +481,12 @@ export function PosterGallery({ items }: { items: GalleryItem[] }) {
                     className="absolute inset-0 size-full object-cover"
                   />
                 ) : (
-                  <span className="caption-5 absolute inset-0 flex items-center justify-center p-3 text-center text-landing-muted">
+                  <span className="caption-5 absolute inset-0 flex items-center justify-center p-2 text-center text-landing-muted">
                     No poster
                   </span>
                 )}
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col">
                 <span className="sr-only">Entry {index + 1}:</span>
                 <span className="title-4 line-clamp-2 text-landing-fg">
                   {item.title}

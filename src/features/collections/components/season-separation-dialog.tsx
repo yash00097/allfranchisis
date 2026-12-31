@@ -152,7 +152,7 @@ export function SeasonSeparationDialog({
           <Button
             type="button"
             size="icon-sm"
-            variant={seasonGroups.length ? "secondary" : "ghost"}
+            variant={seasonGroups.length ? "default" : "ghost"}
             title={`Configure seasons for ${title}`}
             aria-label={`Configure seasons for ${title}`}
           />
@@ -168,14 +168,14 @@ export function SeasonSeparationDialog({
             linked to the original TMDB show.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           {groups.map((group, groupIndex) => (
             <div
               key={`${group.join("-")}-${groupIndex}`}
-              className="border p-3"
+              className="glass-control p-4"
             >
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <strong className="text-sm">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <strong className="text-sm font-medium">
                   Group {groupIndex + 1}:{" "}
                   {group.length === 1
                     ? label(group[0])
@@ -194,8 +194,8 @@ export function SeasonSeparationDialog({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {group.map((season, seasonIndex) => (
-                  <span key={season} className="flex items-center gap-1">
-                    <span className="border px-2 py-1 text-xs">
+                  <span key={season} className="flex items-center gap-2">
+                    <span className="glass-control px-2 text-xs">
                       {label(season)}
                     </span>
                     {seasonIndex > 0 ? (

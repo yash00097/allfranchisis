@@ -1,4 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
+import { AmbientSource } from "@/components/ambient-light";
 import { PAGE_MAIN_CLASS, PageHeader } from "@/components/page-header";
 import { WatchLibrary } from "@/features/library/watch/components/watch-library";
 import { listWatchLibrary } from "@/features/library/watch/queries";
@@ -13,6 +14,7 @@ export default async function WatchedPage() {
 
   return (
     <main className={PAGE_MAIN_CLASS}>
+      <AmbientSource src={cards[0]?.coverSrc ?? null} />
       <PageHeader
         kicker="Your library"
         title="Completed"

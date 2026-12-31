@@ -7,10 +7,10 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-foreground/10 bg-background/85 px-4 backdrop-blur md:hidden">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-x-0! border-t-0! bg-background/90! px-4 glass-popup md:hidden">
       <div className="flex min-w-0 items-center gap-2">
         <SidebarTrigger />
-        <Separator orientation="vertical" className="h-5" />
+        <Separator orientation="vertical" className="h-6 self-center!" />
         <Link
           href="/collections"
           prefetch

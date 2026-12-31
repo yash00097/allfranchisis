@@ -97,7 +97,7 @@ export function CollectionMediaBrowser({
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 border-y border-foreground/10 py-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div
           className="flex flex-wrap gap-2"
           role="group"
@@ -114,7 +114,6 @@ export function CollectionMediaBrowser({
                 key={option.value}
                 type="button"
                 variant={filter === option.value ? "default" : "outline"}
-                size="sm"
                 aria-pressed={filter === option.value}
                 onClick={() => setFilter(option.value)}
               >
@@ -153,7 +152,7 @@ export function CollectionMediaBrowser({
       {visibleMedia.length ? (
         <div
           data-backdrop-group
-          className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4 xl:grid-cols-5"
+          className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4 xl:grid-cols-5"
         >
           {visibleMedia.map((item) => {
             const entry = watch?.[item.key];
@@ -163,7 +162,7 @@ export function CollectionMediaBrowser({
                 data-backdrop={
                   tmdbImage(item.backdropPath, "w1280") ?? undefined
                 }
-                className="relative"
+                className="tile-lift"
               >
                 <MediaCard
                   media={item}
@@ -186,7 +185,7 @@ export function CollectionMediaBrowser({
           })}
         </div>
       ) : (
-        <Empty className="min-h-64 border border-foreground/10">
+        <Empty className="min-h-64">
           <EmptyHeader>
             <EmptyTitle>No titles match this filter</EmptyTitle>
             <EmptyDescription>Try another media type.</EmptyDescription>

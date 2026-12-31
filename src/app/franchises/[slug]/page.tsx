@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CollectionBrowser } from "@/features/collections/components/collection-browser";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { AmbientSource } from "@/components/ambient-light";
+import { HeroArtwork } from "@/components/hero-artwork";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { getCollectionFavorites } from "@/features/library/favorites/queries";
 import { getFranchiseBySlug } from "@/features/franchises/queries";
@@ -44,41 +45,41 @@ export default async function FranchisePage({ params }: FranchisePageProps) {
 
   return (
     <main className="flex flex-1 flex-col">
-      <section className="relative isolate overflow-hidden border-b">
-        {backdrop ? (
-          <img
-            src={backdrop}
-            srcSet={tmdbSrcSet(franchise.backdropUrl, [780, 1280])}
-            sizes="100vw"
-            fetchPriority="high"
-            alt=""
-            className="absolute inset-0 -z-20 h-full w-full object-cover"
-          />
-        ) : null}
-        <div className="absolute inset-0 -z-10 bg-background/85" />
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-10 lg:flex-row lg:items-end lg:py-16">
+      <AmbientSource
+        src={
+          resolveImage(franchise.backdropUrl, "w300") ??
+          resolveImage(franchise.coverImageUrl, "w342")
+        }
+      />
+      <section className="relative isolate">
+        <HeroArtwork
+          src={backdrop}
+          srcSet={tmdbSrcSet(franchise.backdropUrl, [780, 1280])}
+          scrim="full"
+        />
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-6 py-16 lg:flex-row lg:items-end">
           {cover ? (
             <img
               src={cover}
               fetchPriority="high"
               alt={`${franchise.name} cover`}
-              className="aspect-2/3 w-40 object-contain shadow-lg"
+              className="aspect-2/3 w-40 object-contain ring-1 ring-foreground/10 lg:w-48"
             />
           ) : null}
-          <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-6">
             <Link
               href="/franchises"
-              className={`${buttonVariants({ variant: "ghost" })} w-fit px-0`}
+              className="flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
-              <ArrowLeft /> All franchises
+              <ArrowLeft className="size-4" /> All franchises
             </Link>
             <div className="flex flex-wrap gap-2">
               <Badge variant="outline">Beta</Badge>
-              <Badge variant="secondary">
+              <Badge variant="outline">
                 {count} {count === 1 ? "collection" : "collections"}
               </Badge>
             </div>
-            <h1 className="font-heading text-4xl font-bold tracking-tight lg:text-6xl">
+            <h1 className="font-heading text-4xl font-medium tracking-tight wrap-anywhere sm:text-6xl">
               {franchise.name}
             </h1>
             <p className="max-w-3xl text-muted-foreground">
@@ -87,7 +88,7 @@ export default async function FranchisePage({ params }: FranchisePageProps) {
           </div>
         </div>
       </section>
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-6 py-10">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-6 pb-16">
         {count ? (
           <CollectionBrowser
             collections={collectionsWithStatus}
@@ -95,7 +96,7 @@ export default async function FranchisePage({ params }: FranchisePageProps) {
             emptyDescription="Try a different collection name."
           />
         ) : (
-          <p className="border p-6 text-muted-foreground">
+          <p className="glass-tile p-8 text-center text-muted-foreground">
             This franchise has no collections yet.
           </p>
         )}

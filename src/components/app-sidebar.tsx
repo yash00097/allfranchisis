@@ -38,7 +38,7 @@ const USER_BUTTON_ELEMENTS = {
   userButtonBox: "w-full! flex-row-reverse! justify-end! gap-2!",
   userButtonOuterIdentifier:
     "truncate p-0! text-sm! font-medium! text-sidebar-foreground! group-data-[collapsible=icon]:hidden",
-  avatarBox: "size-7! rounded-none!",
+  avatarBox: "size-8! rounded-none!",
 };
 
 export function AppSidebar({
@@ -61,7 +61,7 @@ export function AppSidebar({
           size="sm"
           isActive={isNavItemActive(pathname, "/about")}
           tooltip="About & Credits"
-          className="text-sidebar-foreground/70"
+          className="text-muted-foreground"
           render={<Link href="/about" />}
           onClick={() => {
             if (isMobile) setOpenMobile(false);
@@ -77,7 +77,7 @@ export function AppSidebar({
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           <SidebarMenu className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
             <SidebarMenuItem>
               <SidebarMenuButton
@@ -92,9 +92,9 @@ export function AppSidebar({
                   src="/logo.svg"
                   alt=""
                   aria-hidden="true"
-                  width={28}
-                  height={28}
-                  className="size-7 shrink-0"
+                  width={32}
+                  height={32}
+                  className="size-8 shrink-0"
                 />
                 <span className="inline-flex font-semibold">
                   <span className="text-primary">All</span>
@@ -123,9 +123,9 @@ export function AppSidebar({
               src="/logo.svg"
               alt=""
               aria-hidden="true"
-              width={28}
-              height={28}
-              className="absolute inset-0 m-auto size-7 transition-opacity duration-200 group-hover/collapse:opacity-0 group-focus-visible/collapse:opacity-0"
+              width={32}
+              height={32}
+              className="absolute inset-0 m-auto size-8 transition-opacity duration-200 group-hover/collapse:opacity-0 group-focus-visible/collapse:opacity-0"
             />
             <PanelLeftOpen className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-200 group-hover/collapse:opacity-100 group-focus-visible/collapse:opacity-100" />
           </button>
@@ -136,7 +136,7 @@ export function AppSidebar({
           <SidebarGroup key={group.label} className="not-first:pt-4">
             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
             <SidebarGroupContent>
-              <SidebarMenu className="gap-1">
+              <SidebarMenu className="gap-2">
                 {group.items.map(({ href, label, icon: Icon, beta }) => {
                   const active = isNavItemActive(pathname, href);
                   return (
@@ -172,7 +172,7 @@ export function AppSidebar({
       <SidebarFooter>
         <Show when="signed-in">
           {aboutLink}
-          <div className="flex items-center gap-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-0">
+          <div className="flex items-center gap-2 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-2">
             {/* Clerk's popover carries "Manage account" and "Sign out". */}
             <UserButton
               showName
@@ -210,7 +210,7 @@ export function AppSidebar({
               </SignUpButton>
             </SidebarMenuItem>
           </SidebarMenu>
-          <div className="flex items-center gap-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-0">
+          <div className="flex items-center gap-2 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-2">
             <div className="min-w-0 flex-1 group-data-[collapsible=icon]:flex-none">
               {aboutLink}
             </div>

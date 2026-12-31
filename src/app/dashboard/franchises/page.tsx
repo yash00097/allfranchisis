@@ -2,6 +2,8 @@ import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { FranchiseManager } from "@/features/franchises/components/franchise-manager";
 import { Badge } from "@/components/ui/badge";
+import { NoticePage } from "@/components/notice-page";
+import { PAGE_MAIN_CLASS, PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { isCollectionManager } from "@/lib/auth/collection-manager";
 import { listCollections } from "@/features/collections";
@@ -14,21 +16,15 @@ export default async function ManageFranchisesPage() {
 
   if (!(await isCollectionManager())) {
     return (
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-5 px-6 py-16 text-center">
-        <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary">
-          Owner workspace
-        </p>
-        <h1 className="font-heading text-3xl font-bold">
-          Franchise management is owner-only
-        </h1>
-        <p className="text-muted-foreground">
-          This area is reserved for the collection owner. You can still browse
-          all published franchises.
-        </p>
+      <NoticePage
+        kicker="Owner workspace"
+        title="Franchise management is owner-only"
+        description="This area is reserved for the collection owner. You can still browse all published franchises."
+      >
         <Link href="/franchises" className={buttonVariants()}>
           Browse franchises
         </Link>
-      </main>
+      </NoticePage>
     );
   }
 
@@ -38,19 +34,13 @@ export default async function ManageFranchisesPage() {
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-3">
-        <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary">
-          Manager workspace
-        </p>
-        <h1 className="flex items-center gap-3 font-heading text-4xl font-bold tracking-tight">
-          Manage franchises
-          <Badge variant="outline">Beta</Badge>
-        </h1>
-        <p className="max-w-2xl text-muted-foreground">
-          Group collections into franchises and set their order.
-        </p>
-      </header>
+    <main className={PAGE_MAIN_CLASS}>
+      <PageHeader
+        kicker="Manager workspace"
+        title="Manage franchises"
+        badge={<Badge variant="outline">Beta</Badge>}
+        description="Group collections into franchises and set their order."
+      />
       <FranchiseManager
         franchises={franchises.map(({ collections, ...franchise }) => ({
           id: franchise.id,

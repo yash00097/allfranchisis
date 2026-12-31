@@ -44,10 +44,7 @@ export function CollectionCatalog({
           value={sort}
           onValueChange={(value) => value && setSort(value as CatalogSort)}
         >
-          <SelectTrigger
-            aria-label="Sort collections"
-            className="min-w-44 gap-2 border-(--glass-line) px-4 py-2 glass-control data-[size=default]:h-10 dark:bg-(--glass-bg-strong) dark:hover:bg-(--glass-bg-strong)"
-          >
+          <SelectTrigger aria-label="Sort collections" className="min-w-44">
             <SelectValue>
               {(value: CatalogSort) =>
                 CATALOG_SORTS.find((option) => option.value === value)?.label

@@ -1,17 +1,22 @@
+import type { ReactNode } from "react";
+
 export function PageHeader({
   kicker,
   title,
+  badge,
   description,
 }: {
   kicker: string;
   title: string;
+  badge?: ReactNode;
   description: string;
 }) {
   return (
     <header className="flex flex-col gap-2">
       <p className="text-sm text-muted-foreground">{kicker}</p>
-      <h1 className="font-heading text-4xl font-medium tracking-tight sm:text-5xl">
+      <h1 className="flex flex-wrap items-center gap-x-4 font-heading text-4xl font-medium tracking-tight wrap-anywhere sm:text-5xl">
         {title}
+        {badge}
       </h1>
       <p className="max-w-2xl text-muted-foreground">{description}</p>
     </header>

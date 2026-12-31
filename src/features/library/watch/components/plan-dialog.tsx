@@ -31,7 +31,7 @@ type PlanFormProps = {
   selectedKeys: string[];
 };
 
-const rowClass = "flex min-h-11 cursor-pointer items-center gap-3";
+const rowClass = "flex min-h-10 cursor-pointer items-center gap-4";
 
 export function PlanDialog({
   open,
@@ -101,13 +101,10 @@ function PlanForm({
 
   if (completed)
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-6">
         <p role="status">{"You've already watched everything in this plan"}</p>
         <DialogClose
-          className={cn(
-            buttonVariants({ variant: "outline", size: "lg" }),
-            "h-11 px-4",
-          )}
+          className={buttonVariants({ variant: "outline", size: "lg" })}
         >
           Close
         </DialogClose>
@@ -143,10 +140,10 @@ function PlanForm({
         <div
           role="group"
           aria-label="Titles in watch order"
-          className="max-h-80 overflow-y-auto border"
+          className="glass-control max-h-80 overflow-y-auto"
         >
           {options.map(({ key, label }) => (
-            <label key={key} className={cn(rowClass, "px-3")}>
+            <label key={key} className={cn(rowClass, "px-4 py-2")}>
               <Checkbox
                 checked={selected.has(key)}
                 onCheckedChange={(checked) => toggle(key, checked)}
@@ -164,10 +161,7 @@ function PlanForm({
         }
         aria-busy={isPending}
         onClick={confirm}
-        className={cn(
-          buttonVariants({ variant: "default", size: "lg" }),
-          "h-11 px-4",
-        )}
+        className={buttonVariants({ size: "lg" })}
       >
         {mode === "edit" ? "Save plan" : "Start watching"}
       </button>

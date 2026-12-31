@@ -1,7 +1,6 @@
 "use client";
 
 import { SignInButton } from "@clerk/nextjs";
-import { cn } from "cn";
 import { Ellipsis } from "lucide-react";
 import { useState } from "react";
 import {
@@ -35,9 +34,8 @@ import {
   type WatchView,
 } from "@/features/library/watch/rules";
 
-const bandClass =
-  "flex items-start justify-between gap-4 border border-foreground/10 p-4";
-const headingClass = "font-heading text-lg font-medium";
+const bandClass = "glass-panel flex items-start justify-between gap-4 p-6";
+const headingClass = "font-heading text-base font-medium";
 
 export function WatchPanel({
   view,
@@ -50,11 +48,11 @@ export function WatchPanel({
 
   return (
     <section aria-label="Watch tracking" className={bandClass}>
-      <p className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         <SignInButton mode="modal">
           <button
             type="button"
-            className="h-11 text-foreground underline underline-offset-4 transition-colors hover:text-primary"
+            className="-my-2 inline-flex min-h-12 items-center text-foreground underline decoration-primary underline-offset-4 hover:decoration-2"
           >
             Sign in
           </button>
@@ -81,7 +79,7 @@ function Tracker({ view }: { view: WatchView }) {
 
   return (
     <section aria-label="Watch tracking" className={bandClass}>
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
         {status ? (
           <>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -109,13 +107,8 @@ function Tracker({ view }: { view: WatchView }) {
         ) : (
           <>
             <h2 className={headingClass}>Track this collection</h2>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                type="button"
-                size="lg"
-                className="h-11 px-4"
-                onClick={() => openPlan("start")}
-              >
+            <div className="flex flex-wrap items-center gap-4">
+              <Button type="button" size="lg" onClick={() => openPlan("start")}>
                 Start watching
               </Button>
               {total ? (
@@ -123,7 +116,6 @@ function Tracker({ view }: { view: WatchView }) {
                   type="button"
                   variant="outline"
                   size="lg"
-                  className="h-11 px-4"
                   onClick={() => setConfirmOpen(true)}
                 >
                   I've seen it all
@@ -140,30 +132,20 @@ function Tracker({ view }: { view: WatchView }) {
               aria-label="More watch options"
               aria-busy={stop.isPending}
               disabled={stop.isPending}
-              className={cn(
-                buttonVariants({ variant: "ghost", size: "icon" }),
-                "size-11",
-              )}
+              className={buttonVariants({ variant: "ghost", size: "icon-lg" })}
             >
               <Ellipsis aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-auto min-w-44">
-              <DropdownMenuItem
-                className="min-h-11"
-                onClick={() => openPlan("edit")}
-              >
+              <DropdownMenuItem onClick={() => openPlan("edit")}>
                 Edit plan
               </DropdownMenuItem>
               {done < total ? (
-                <DropdownMenuItem
-                  className="min-h-11"
-                  onClick={() => setConfirmOpen(true)}
-                >
+                <DropdownMenuItem onClick={() => setConfirmOpen(true)}>
                   Mark all watched
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuItem
-                className="min-h-11"
                 onClick={() =>
                   stop.run(async () => (await stopTracking({ slug })).error)
                 }
@@ -233,10 +215,10 @@ function MarkAllConfirm({
       </AlertDialogHeader>
       <ActionError message={error} />
       <AlertDialogFooter>
-        <AlertDialogCancel className="h-11 px-4">Cancel</AlertDialogCancel>
+        <AlertDialogCancel size="lg">Cancel</AlertDialogCancel>
         <AlertDialogAction
           type="button"
-          className="h-11 px-4"
+          size="lg"
           aria-busy={isPending}
           disabled={isPending}
           onClick={confirm}

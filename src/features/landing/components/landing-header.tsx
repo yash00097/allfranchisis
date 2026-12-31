@@ -9,7 +9,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const TEXT_LINK =
-  "button-sm px-3 py-2 text-landing-muted transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-landing-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "button-sm px-2 py-2 text-landing-muted transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-landing-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 const PANEL_LINK =
   "heading-4 block py-2 text-landing-fg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
@@ -24,7 +24,7 @@ function Logo() {
     <Link
       href="/collections"
       prefetch
-      className="flex items-center gap-2 px-1 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="flex items-center gap-2 px-2 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <Image src="/logo.svg" alt="" aria-hidden="true" width={24} height={24} />
       <span className="title-3 text-landing-fg">
@@ -59,10 +59,10 @@ export function LandingHeader() {
 
   return (
     <div className={landingFont.className}>
-      <header className="fixed inset-x-4 top-3 z-50 mx-auto flex max-w-fit items-center gap-2 border border-landing-line bg-landing-surface/70 px-2 py-2 backdrop-blur-xl max-sm:max-w-none max-sm:justify-between">
+      <header className="glass-popup fixed inset-x-4 top-4 z-50 mx-auto flex max-w-fit items-center gap-2 bg-landing-bg/90! px-2 py-2 max-sm:max-w-none max-sm:justify-between">
         <Logo />
-        <nav aria-label="Main" className="flex items-center gap-1">
-          <div className="hidden items-center gap-1 sm:flex">
+        <nav aria-label="Main" className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 sm:flex">
             <Link href="/collections" prefetch className={TEXT_LINK}>
               Collections
             </Link>
@@ -76,7 +76,7 @@ export function LandingHeader() {
             </Show>
           </div>
           <ThemeToggle />
-          <div className="hidden items-center gap-1 sm:flex">
+          <div className="hidden items-center gap-2 sm:flex">
             <Show when="signed-out">
               <SignInButton mode="modal">
                 <button type="button" className={TEXT_LINK}>
@@ -86,7 +86,7 @@ export function LandingHeader() {
               <SignUpButton mode="modal">
                 <button
                   type="button"
-                  className="button-sm border border-landing-line bg-landing-bg px-3 py-2 text-landing-fg transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-landing-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98]"
+                  className="glass-control button-sm px-4 py-2 text-landing-fg transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-landing-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98]"
                 >
                   Sign up
                 </button>
@@ -125,7 +125,7 @@ export function LandingHeader() {
         id="landing-menu"
         inert={!open}
         className={cn(
-          "fixed inset-0 z-40 bg-landing-bg/95 px-4 pt-24 pb-8 backdrop-blur-2xl transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:hidden",
+          "glass-popup fixed inset-0 z-40 border-0! bg-landing-bg/90! px-4 pt-24 pb-8 transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:hidden",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >

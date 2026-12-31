@@ -78,9 +78,9 @@ export function GenreMultiselect({
         </DropdownMenuContent>
       </DropdownMenu>
       {selected.length ? (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {selected.map((genre) => (
-            <Badge key={genre} variant="secondary">
+            <Badge key={genre} variant="outline">
               {genre}
             </Badge>
           ))}

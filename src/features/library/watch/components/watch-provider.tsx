@@ -57,10 +57,7 @@ export function useWatchAction() {
 
 export function ActionError({ message }: { message: string | null }) {
   return message ? (
-    <p
-      role="alert"
-      className="border bg-background p-2 text-sm text-destructive"
-    >
+    <p role="alert" className="glass-popup p-2 text-sm text-destructive">
       {message}
     </p>
   ) : null;
@@ -80,7 +77,7 @@ export function WatchProvider({ children }: { children: ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="fixed inset-x-0 bottom-4 z-50 mx-auto w-fit max-w-[calc(100%-2rem)] glass:md:left-(--sidebar-width) glass:md:max-w-[calc(100%-var(--sidebar-width)-2rem)]"
+        className="fixed inset-x-0 bottom-4 z-50 mx-auto w-fit max-w-[calc(100%-2rem)]"
       >
         {notice ? (
           <UndoNotice
@@ -119,7 +116,7 @@ function UndoNotice({
     }, "Could not undo. Please try again.");
 
   return (
-    <div className="flex flex-col gap-2 border bg-background p-3 shadow-md glass:p-4">
+    <div className="flex flex-col gap-2 glass-popup p-4">
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 text-sm">
           Moved to Completed: {completed.map((c) => c.name).join(", ")}
@@ -127,7 +124,7 @@ function UndoNotice({
         <Button
           type="button"
           variant="outline"
-          className="h-11 px-4"
+          size="lg"
           aria-busy={isPending}
           disabled={isPending}
           onClick={undo}
@@ -137,8 +134,7 @@ function UndoNotice({
         <Button
           type="button"
           variant="ghost"
-          size="icon"
-          className="size-11"
+          size="icon-lg"
           aria-label="Dismiss"
           onClick={onDismiss}
         >

@@ -39,11 +39,8 @@ export function CollectionToggleButton({
       <Button
         type="button"
         variant="outline"
-        size="icon"
-        className={cn(
-          "size-11 bg-background dark:bg-background dark:hover:bg-muted",
-          pressed && "text-primary hover:text-primary",
-        )}
+        size="icon-lg"
+        className={cn(pressed && "text-primary")}
         aria-label={label}
         aria-pressed={pressed}
         aria-busy={isPending}
@@ -58,7 +55,7 @@ export function CollectionToggleButton({
       {error ? (
         <p
           role="alert"
-          className="max-w-64 border bg-background p-2 text-sm text-destructive"
+          className="max-w-64 glass-popup p-2 text-sm text-destructive"
         >
           {error}
         </p>

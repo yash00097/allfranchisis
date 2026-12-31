@@ -21,7 +21,7 @@ export function StateAction({
   onEditPlan?: () => void;
 }) {
   const row = cn(
-    "flex gap-3 glass:gap-4",
+    "flex gap-4",
     layout === "panel" ? "flex-wrap items-center" : "flex-col items-start",
   );
 
@@ -32,7 +32,7 @@ export function StateAction({
           <span className="text-muted-foreground">Next up: </span>
           <Link
             href={nextUp.href}
-            className="hover:text-primary glass:decoration-primary glass:underline-offset-4 glass:hover:text-foreground glass:hover:underline"
+            className="decoration-primary underline-offset-4 hover:underline"
           >
             {nextUp.label}
           </Link>
@@ -64,10 +64,7 @@ export function StateAction({
         {layout === "card" ? (
           <Link
             href={`/collections/${slug}`}
-            className={cn(
-              buttonVariants({ variant: "outline", size: "lg" }),
-              "h-11 px-4",
-            )}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
           >
             Edit plan
           </Link>
@@ -76,7 +73,6 @@ export function StateAction({
             type="button"
             variant="outline"
             size="lg"
-            className="h-11 px-4"
             onClick={onEditPlan}
           >
             Edit plan
@@ -122,7 +118,6 @@ function StatusButton({
         type="button"
         variant="outline"
         size="lg"
-        className="h-11 px-4"
         aria-busy={isPending}
         disabled={isPending}
         onClick={() =>

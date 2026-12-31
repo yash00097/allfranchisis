@@ -19,7 +19,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { AmbientLight } from "@/components/ambient-light";
+import { AmbientSource } from "@/components/ambient-light";
 import { PAGE_MAIN_CLASS, PageHeader } from "@/components/page-header";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import {
@@ -42,9 +42,6 @@ import { resolveImage } from "@/lib/tmdb/images";
 export const dynamic = "force-dynamic";
 
 const SHELF_SIZE = 8;
-
-// `contain-inline-size`: the scrolling rows must not set the page's minimum width.
-const SURFACE_CLASS = "isolate contain-inline-size";
 
 export default async function CollectionsPage({
   searchParams,
@@ -95,8 +92,8 @@ export default async function CollectionsPage({
       collection.genres.includes(activeGenre),
     );
     return (
-      <main data-surface="glass" className={cn(PAGE_MAIN_CLASS, SURFACE_CLASS)}>
-        <AmbientLight src={resolveImage(inGenre[0]?.coverImageUrl, "w342")} />
+      <main className={PAGE_MAIN_CLASS}>
+        <AmbientSource src={resolveImage(inGenre[0]?.coverImageUrl, "w342")} />
         <div className="flex flex-col gap-6">
           <PageHeader
             kicker="Explore"
@@ -136,10 +133,7 @@ export default async function CollectionsPage({
   const spotlight = landing?.featured ?? null;
 
   return (
-    <main
-      data-surface="glass"
-      className={cn("flex flex-1 flex-col", SURFACE_CLASS)}
-    >
+    <main className="flex flex-1 flex-col">
       <CollectionsSearchProvider searchPool={searchPool}>
         <CollectionsHero
           stats={landing?.stats ?? null}
@@ -172,7 +166,7 @@ export default async function CollectionsPage({
 
 function EmptyCollections({ genre }: { genre?: string }) {
   return (
-    <Empty className="min-h-80 border">
+    <Empty className="min-h-80">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Library />

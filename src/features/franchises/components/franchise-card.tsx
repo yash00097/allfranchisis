@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
 import { resolveImage, tmdbSrcSet } from "@/lib/tmdb/images";
 
 type ImagePriority = "high" | "eager" | "lazy";
@@ -35,42 +34,40 @@ export function FranchiseCard({
   const count = franchise._count.collections;
 
   return (
-    <Card className="self-start">
-      <Link href={href} prefetch className="group block">
-        <div className="flex justify-center bg-muted">
-          {image ? (
-            <img
-              src={image}
-              {...IMAGE_LOADING[imagePriority]}
-              {...(srcSet && {
-                srcSet,
-                sizes: COVER_SIZES,
-                width: 500,
-                height: 750,
-              })}
-              alt=""
-              className="block h-auto w-full object-contain"
-            />
-          ) : (
-            <div className="flex min-h-32 w-full items-center justify-center text-sm text-muted-foreground">
-              No cover image
-            </div>
-          )}
-        </div>
-        <CardContent className="flex flex-col gap-2 p-4">
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="font-heading text-xl font-semibold">
-              {franchise.name}
-            </h2>
-            <span className="shrink-0 text-xs text-muted-foreground">
-              {count} {count === 1 ? "collection" : "collections"}
-            </span>
+    <Link
+      href={href}
+      prefetch
+      className="group glass-tile tile-lift flex h-full flex-col gap-4 p-2 pb-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+    >
+      <div className="aspect-2/3 overflow-hidden bg-muted ring-1 ring-foreground/10 transition-[box-shadow] group-hover:ring-foreground/40">
+        {image ? (
+          <img
+            src={image}
+            {...IMAGE_LOADING[imagePriority]}
+            {...(srcSet && {
+              srcSet,
+              sizes: COVER_SIZES,
+              width: 500,
+              height: 750,
+            })}
+            alt=""
+            className="size-full object-contain"
+          />
+        ) : (
+          <div className="flex size-full items-center justify-center text-sm text-muted-foreground">
+            No cover image
           </div>
-          <p className="line-clamp-3 text-sm text-muted-foreground">
-            {franchise.description}
-          </p>
-        </CardContent>
-      </Link>
-    </Card>
+        )}
+      </div>
+      <div className="flex flex-col">
+        <h2 className="font-heading font-medium">{franchise.name}</h2>
+        <p className="font-mono text-xs text-muted-foreground tabular-nums">
+          {count} {count === 1 ? "collection" : "collections"}
+        </p>
+        <p className="line-clamp-3 text-sm text-muted-foreground">
+          {franchise.description}
+        </p>
+      </div>
+    </Link>
   );
 }

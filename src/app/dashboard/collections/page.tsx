@@ -1,6 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { CollectionManager } from "@/features/collections/components/collection-manager";
+import { NoticePage } from "@/components/notice-page";
+import { PAGE_MAIN_CLASS, PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { isCollectionManager } from "@/lib/auth/collection-manager";
 import { listCollectionsForManager } from "@/features/collections";
@@ -13,39 +15,27 @@ export default async function ManageCollectionsPage() {
 
   if (!canManageCollections) {
     return (
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-5 px-6 py-16 text-center">
-        <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary">
-          Owner workspace
-        </p>
-        <h1 className="font-heading text-3xl font-bold">
-          Collection management is owner-only
-        </h1>
-        <p className="text-muted-foreground">
-          This area is reserved for the collection owner. You can still browse
-          all published collections from the public discovery page.
-        </p>
+      <NoticePage
+        kicker="Owner workspace"
+        title="Collection management is owner-only"
+        description="This area is reserved for the collection owner. You can still browse all published collections from the public discovery page."
+      >
         <Link href="/collections" className={buttonVariants()}>
           Browse collections
         </Link>
-      </main>
+      </NoticePage>
     );
   }
 
   const collections = await listCollectionsForManager();
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-3">
-        <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary">
-          Manager workspace
-        </p>
-        <h1 className="font-heading text-4xl font-bold tracking-tight">
-          Manage collections
-        </h1>
-        <p className="max-w-2xl text-muted-foreground">
-          Create curated collections and add movies or TV shows from TMDB.
-        </p>
-      </header>
+    <main className={PAGE_MAIN_CLASS}>
+      <PageHeader
+        kicker="Manager workspace"
+        title="Manage collections"
+        description="Create curated collections and add movies or TV shows from TMDB."
+      />
       <CollectionManager
         collections={collections.map((collection) => ({
           id: collection.id,

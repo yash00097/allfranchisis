@@ -10,7 +10,7 @@ export function WatchCard({ card }: { card: WatchCardData }) {
   const href = `/collections/${slug}`;
 
   return (
-    <article className="flex gap-4 glass:h-full glass:p-4 glass:glass-tile">
+    <article className="glass-tile flex h-full gap-4 p-4">
       <Link
         href={href}
         prefetch
@@ -31,13 +31,13 @@ export function WatchCard({ card }: { card: WatchCardData }) {
           </span>
         )}
       </Link>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 glass:gap-4">
-        <div className="flex flex-col gap-1 glass:gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <div className="flex flex-col gap-2">
           <h2 className="font-heading text-lg leading-snug font-medium">
             <Link
               href={href}
               prefetch
-              className="hover:text-primary glass:decoration-primary glass:underline-offset-4 glass:hover:text-foreground glass:hover:underline"
+              className="decoration-primary underline-offset-4 hover:underline"
             >
               {name}
             </Link>

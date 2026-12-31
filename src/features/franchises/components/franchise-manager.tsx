@@ -158,16 +158,16 @@ function ManagedFranchise({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-3">
+        <CardTitle className="flex flex-wrap items-center gap-4">
           {franchise.name}
-          <Badge variant="secondary">
+          <Badge variant="outline">
             {franchise.collections.length}{" "}
             {franchise.collections.length === 1 ? "collection" : "collections"}
           </Badge>
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
-        <form onSubmit={handleUpdate} className="grid gap-3 md:grid-cols-2">
+        <form onSubmit={handleUpdate} className="grid gap-4 md:grid-cols-2">
           <input type="hidden" name="id" value={franchise.id} />
           <FranchiseFields idPrefix={franchise.id} franchise={franchise} />
           <Button
@@ -180,19 +180,19 @@ function ManagedFranchise({
           </Button>
         </form>
 
-        <section className="flex flex-col gap-3">
-          <h3 className="font-heading text-lg font-semibold">Collections</h3>
+        <section className="flex flex-col gap-4">
+          <h3 className="font-heading font-medium">Collections</h3>
           {order.length ? (
-            <ol className="flex flex-col gap-2">
+            <ol className="flex flex-col gap-4">
               {order.map((collection, index) => (
                 <li
                   key={collection.id}
-                  className="flex items-center gap-3 border p-2"
+                  className="glass-control flex flex-wrap items-center gap-4 p-4"
                 >
                   <span className="w-6 text-right text-sm text-muted-foreground">
                     {index + 1}
                   </span>
-                  <span className="min-w-0 flex-1 truncate">
+                  <span className="min-w-0 flex-1 basis-[calc(100%-2.5rem)] truncate sm:basis-0">
                     {collection.name}
                   </span>
                   <Button
@@ -217,7 +217,6 @@ function ManagedFranchise({
                   </Button>
                   <Button
                     type="button"
-                    size="sm"
                     variant="ghost"
                     disabled={pending}
                     onClick={() =>
@@ -254,7 +253,7 @@ function ManagedFranchise({
           {available.length ? (
             <form
               onSubmit={handleAdd}
-              className="flex flex-col gap-2 sm:flex-row sm:items-end"
+              className="flex flex-col gap-4 sm:flex-row sm:items-end"
             >
               <input type="hidden" name="franchiseId" value={franchise.id} />
               <label className="grid gap-2">
@@ -262,7 +261,7 @@ function ManagedFranchise({
                 <select
                   id={`add-${franchise.id}`}
                   name="collectionId"
-                  className="h-8 border border-input bg-background px-2 text-sm"
+                  className="glass-control h-10 w-full px-4 text-sm [&>option]:bg-popover [&>option]:text-popover-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   {available.map((collection) => (
                     <option key={collection.id} value={collection.id}>

@@ -10,7 +10,9 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { AmbientSource } from "@/components/ambient-light";
 import { CollectionCard } from "@/features/collections/components/collection-card";
+import { mostVotedBackdrop } from "@/features/collections/home-rules";
 import { CountUp } from "@/features/landing/components/count-up";
 import { landingFont, landingMono } from "@/features/landing/components/font";
 import { PosterGallery } from "@/features/landing/components/poster-gallery";
@@ -168,7 +170,7 @@ function PrimaryCta() {
       href="/collections"
       prefetch
       className={cn(
-        "button-md group inline-flex w-fit items-center gap-2 bg-primary px-3 py-2 text-primary-foreground transition-[opacity,transform] duration-300 hover:opacity-90 active:scale-[0.98]",
+        "button-md group inline-flex w-fit items-center gap-2 bg-primary px-4 py-2 text-primary-foreground transition-[opacity,transform] duration-300 hover:opacity-90 active:scale-[0.98]",
         EASE,
         FOCUS,
       )}
@@ -210,7 +212,7 @@ function SectionHeading({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex max-w-[680px] flex-col gap-3">
+    <div className="flex max-w-[680px] flex-col gap-4">
       <h2 id={id} className="heading-4 sm:heading-3 text-landing-fg">
         {title}
       </h2>
@@ -266,7 +268,7 @@ function WatchOrder({ featured }: { featured: Featured }) {
           kind: `${mediaItem.isAnimated ? "Animated " : ""}${mediaItem.mediaType === "MOVIE" ? "movie" : "series"}`,
         }))}
       />
-      <div className="flex flex-col gap-3 border-landing-line border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 border-landing-line border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="caption-2 text-landing-muted">
           {featured.name}
           {remaining > 0
@@ -294,6 +296,9 @@ export default async function HomePage() {
       ).filter(([, value]) => value > 0)
     : [];
   const featured = content?.featured;
+  const light = featured
+    ? mostVotedBackdrop(featured.media.map(({ mediaItem }) => mediaItem))
+    : null;
   const recent = (content?.discovery.recentlyUpdated ?? []).slice(0, 4);
   const favorites = (content?.discovery.mostFavorited ?? []).slice(0, 4);
   const genres = content?.genres ?? [];
@@ -313,13 +318,14 @@ export default async function HomePage() {
       className={cn(
         landingFont.className,
         landingMono.variable,
-        "landing-page bg-landing-bg text-landing-fg",
+        "landing-page text-landing-fg",
       )}
     >
+      <AmbientSource src={tmdbImage(light, "w300")} />
       <a
         href="#main"
         className={cn(
-          "button-sm sr-only z-[60] bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-4",
+          "button-sm sr-only z-[60] bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-4 focus:left-4",
           FOCUS,
         )}
       >
@@ -337,12 +343,12 @@ export default async function HomePage() {
           <div
             className={cn(
               CONTAINER,
-              "landing-hero-exit pointer-events-none relative lg:mx-0 lg:max-w-none lg:pl-[7vw] flex min-h-dvh flex-col justify-center gap-6 pt-32 pb-24",
+              "landing-hero-exit pointer-events-none relative lg:mx-0 lg:max-w-none lg:pl-24 2xl:pl-32 flex min-h-dvh flex-col justify-center gap-6 pt-32 pb-24",
             )}
           >
             {statItems.length > 0 ? (
               <p
-                className="landing-enter caption-1 pointer-events-auto inline-flex w-fit items-center gap-2 border border-landing-line bg-landing-bg/70 px-3 py-1 text-landing-muted backdrop-blur-md"
+                className="landing-enter caption-1 pointer-events-auto glass-control inline-flex min-h-8 w-fit items-center gap-2 px-2 text-landing-fg backdrop-blur-md"
                 style={cssVar("--enter-step", 0)}
               >
                 <span aria-hidden="true" className="size-2 bg-primary" />
@@ -372,7 +378,7 @@ export default async function HomePage() {
               comes next.
             </p>
             <div
-              className="landing-enter pointer-events-none flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:gap-6 [&>*]:pointer-events-auto"
+              className="landing-enter pointer-events-none flex flex-col gap-4 pt-2 sm:flex-row sm:items-center sm:gap-6 [&>*]:pointer-events-auto"
               style={cssVar("--enter-step", 5)}
             >
               <PrimaryCta />
@@ -405,10 +411,7 @@ export default async function HomePage() {
           </section>
         ) : null}
 
-        <section
-          className={cn(SECTION, "bg-landing-surface")}
-          aria-labelledby="benefits-heading"
-        >
+        <section className={SECTION} aria-labelledby="benefits-heading">
           <Reveal
             className={cn(
               CONTAINER,
@@ -423,7 +426,7 @@ export default async function HomePage() {
               {BENEFITS.map(({ icon: Icon, title, body }, index) => (
                 <li
                   key={title}
-                  className="landing-stagger flex flex-col gap-3 border-landing-line border-t py-6"
+                  className="landing-stagger flex flex-col gap-2 border-landing-line border-t py-6"
                   style={stagger(index + 1)}
                 >
                   <Icon aria-hidden="true" className="size-5 text-primary" />
@@ -458,10 +461,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section
-          className={cn(SECTION, "bg-landing-surface")}
-          aria-labelledby="steps-heading"
-        >
+        <section className={SECTION} aria-labelledby="steps-heading">
           <Reveal className={cn(CONTAINER, "flex flex-col gap-12")}>
             <SectionHeading
               id="steps-heading"
@@ -474,8 +474,8 @@ export default async function HomePage() {
                   className="landing-stagger flex flex-col gap-4"
                   style={stagger(index * 2)}
                 >
-                  <div className="flex items-center gap-3" aria-hidden="true">
-                    <span className="landing-mono title-4 flex size-10 shrink-0 items-center justify-center border border-landing-line bg-landing-bg text-primary">
+                  <div className="flex items-center gap-4" aria-hidden="true">
+                    <span className="landing-mono title-4 flex size-10 shrink-0 items-center glass-control justify-center text-primary">
                       {pad(index + 1)}
                     </span>
                     <span
@@ -531,7 +531,7 @@ export default async function HomePage() {
                         <Link
                           href={`/collections?genre=${encodeURIComponent(genre)}`}
                           className={cn(
-                            "button-sm inline-block border border-landing-line px-3 py-2 text-landing-fg transition-colors duration-300 hover:border-primary hover:text-primary active:scale-[0.98]",
+                            "button-sm inline-block border border-landing-line px-4 py-2 text-landing-fg transition-colors duration-300 hover:border-primary hover:text-primary active:scale-[0.98]",
                             EASE,
                             FOCUS,
                           )}
@@ -594,7 +594,7 @@ export default async function HomePage() {
 
         <section className="pb-16 sm:pb-24" aria-labelledby="final-heading">
           <Reveal className={CONTAINER}>
-            <div className="relative isolate flex flex-col items-center gap-6 overflow-hidden border border-landing-line bg-landing-surface px-6 py-16 text-center sm:py-24">
+            <div className="relative isolate flex flex-col items-center gap-6 glass-panel overflow-hidden px-6 py-16 text-center sm:py-24">
               <div className="-z-10 absolute inset-0">
                 <PosterWall
                   posters={content?.posters ?? []}
@@ -603,7 +603,7 @@ export default async function HomePage() {
               </div>
               <h2
                 id="final-heading"
-                className="landing-hero-heading heading-3 sm:heading-2 max-w-[680px] pb-1"
+                className="landing-hero-heading heading-3 sm:heading-2 max-w-[680px] pb-2"
               >
                 Pick a universe.
                 <br />
@@ -631,11 +631,11 @@ export default async function HomePage() {
             </p>
             <TmdbAttribution textClassName="caption-5 text-landing-muted" />
           </div>
-          <nav aria-label="Footer" className="-mx-3 flex gap-1">
+          <nav aria-label="Footer" className="-mx-2 flex gap-2">
             <Link
               href="/collections"
               className={cn(
-                "button-sm px-3 py-2 text-landing-muted transition-colors duration-300 hover:text-landing-fg",
+                "button-sm px-2 py-2 text-landing-muted transition-colors duration-300 hover:text-landing-fg",
                 EASE,
                 FOCUS,
               )}
@@ -645,7 +645,7 @@ export default async function HomePage() {
             <Link
               href="/about"
               className={cn(
-                "button-sm px-3 py-2 text-landing-muted transition-colors duration-300 hover:text-landing-fg",
+                "button-sm px-2 py-2 text-landing-muted transition-colors duration-300 hover:text-landing-fg",
                 EASE,
                 FOCUS,
               )}
@@ -657,7 +657,7 @@ export default async function HomePage() {
               target="_blank"
               rel="noreferrer"
               className={cn(
-                "button-sm px-3 py-2 text-landing-muted transition-colors duration-300 hover:text-landing-fg",
+                "button-sm px-2 py-2 text-landing-muted transition-colors duration-300 hover:text-landing-fg",
                 EASE,
                 FOCUS,
               )}

@@ -6,9 +6,11 @@ import {
   type PointerEvent,
   type ReactNode,
   type SyntheticEvent,
+  useEffect,
   useState,
 } from "react";
-import { AmbientLight } from "@/components/ambient-light";
+import { useAmbient } from "@/components/ambient-light";
+import { HeroArtwork } from "@/components/hero-artwork";
 
 // Items carry `data-backdrop` (an image URL) inside a `data-backdrop-group`;
 // hovering or focusing one fades the backdrop to it.
@@ -63,12 +65,13 @@ function useBackdropSwap() {
       />
     ));
 
-  return { handlers, layers };
+  const shown = active !== null && loaded.includes(active);
+  return { active, shown, handlers, layers };
 }
 
 const contained = "absolute inset-0 size-full object-cover";
 
-/** Home hero: a default backdrop that strip posters swap while hovered, along with the page's light. */
+/** Home hero: a default backdrop that strip posters swap while hovered, along with the app's light. */
 export function HeroStage({
   labelledBy,
   base,
@@ -80,57 +83,46 @@ export function HeroStage({
   ambientSrc: string | null;
   children: ReactNode;
 }) {
-  const { handlers, layers } = useBackdropSwap();
+  const { active, handlers, layers } = useBackdropSwap();
+  const setAmbient = useAmbient();
+  const light = active ?? ambientSrc;
+  useEffect(() => setAmbient(light), [setAmbient, light]);
+
   return (
-    <>
-      {/* Outside the section: its `isolate` would trap the light. */}
-      <AmbientLight src={ambientSrc}>{layers("")}</AmbientLight>
-      <section
-        aria-labelledby={labelledBy}
-        className="relative isolate"
-        {...handlers}
-      >
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 mask-b-from-30% mask-b-to-90%"
-        >
-          <div className="absolute inset-0 opacity-40 dark:opacity-30">
-            {base ? (
-              <img
-                src={base.src}
-                srcSet={base.srcSet}
-                sizes="100vw"
-                loading="eager"
-                fetchPriority="high"
-                alt=""
-                className={contained}
-              />
-            ) : null}
-            {layers(contained)}
-          </div>
-          {/* Keeps text readable over any artwork, even pure white or black. */}
-          <div className="absolute inset-0 bg-background/65 sm:bg-transparent sm:bg-linear-to-r sm:from-background/90 sm:to-transparent" />
-        </div>
-        {children}
-      </section>
-    </>
+    <section
+      aria-labelledby={labelledBy}
+      className="relative isolate"
+      {...handlers}
+    >
+      <HeroArtwork src={base?.src ?? null} srcSet={base?.srcSet} scrim="left">
+        {layers(contained)}
+      </HeroArtwork>
+      {children}
+    </section>
   );
 }
 
 /**
- * Collection page: no default; a hovered card's backdrop fills the viewport
- * behind the page. Needs an `isolate` ancestor, or the opaque content column covers it.
+ * Collection page: no default; a hovered card's backdrop fills the screen behind
+ * the content column, but not behind the sidebar, whose text sits on thin glass.
  */
 export function PageBackdrop({ children }: { children: ReactNode }) {
-  const { handlers, layers } = useBackdropSwap();
+  const { shown, handlers, layers } = useBackdropSwap();
   return (
     <div {...handlers}>
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10"
+        className="pointer-events-none absolute inset-0 -z-10"
       >
-        {layers("absolute inset-0 size-full object-cover")}
-        <div className="absolute inset-0 bg-background/85" />
+        <div className="sticky top-0 h-svh">
+          {layers(contained)}
+          <div
+            className={cn(
+              "absolute inset-0 bg-background/85 transition-opacity duration-500 ease-out motion-reduce:transition-none",
+              shown ? "opacity-100" : "opacity-0",
+            )}
+          />
+        </div>
       </div>
       {children}
     </div>

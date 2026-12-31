@@ -233,13 +233,13 @@ export function InfiniteGrid({
         ref={tiltRef}
         className="-top-1/4 absolute inset-x-0 h-[150%] rotate-[-8deg] scale-110"
       >
-        <div ref={rowRef} className="flex h-full gap-3 will-change-transform">
+        <div ref={rowRef} className="flex h-full gap-4 will-change-transform">
           {Array.from({ length: copiesX }, (_, tile) => (
             <div
               // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length copies
               key={tile}
               className={cn(
-                "grid w-full shrink-0 items-start gap-3",
+                "grid w-full shrink-0 items-start gap-4",
                 gridClassName,
               )}
             >
@@ -248,7 +248,7 @@ export function InfiniteGrid({
                   // biome-ignore lint/suspicious/noArrayIndexKey: static column order
                   key={index}
                   data-column={index}
-                  className="flex flex-col gap-3 will-change-transform last:hidden lg:last:flex"
+                  className="flex flex-col gap-4 will-change-transform last:hidden lg:last:flex"
                   style={{ marginTop: index % 2 ? "-12%" : 0 }}
                 >
                   {Array.from({ length: copiesY }, (_, copy) => (
@@ -256,7 +256,7 @@ export function InfiniteGrid({
                       // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length copies
                       key={copy}
                       data-copy
-                      className="flex flex-col gap-3"
+                      className="flex flex-col gap-4"
                     >
                       {column}
                     </div>

@@ -14,7 +14,7 @@ function LoadingStatus() {
 
 function PosterSkeleton() {
   return (
-    <div className="flex flex-col gap-3 glass:gap-4 glass:p-2 glass:pb-4 glass:glass-tile">
+    <div className="glass-tile flex flex-col gap-4 p-2 pb-4">
       <Skeleton className="aspect-2/3 w-full" />
       <Skeleton className="h-4 w-3/4" />
       <Skeleton className="h-3 w-1/2" />
@@ -35,12 +35,20 @@ export function CardGridSkeleton({ count = 8 }: { count?: number }) {
   );
 }
 
-function HeaderSkeleton() {
+function HeaderSkeleton({ long }: { long?: boolean }) {
   return (
-    <div className="flex flex-col gap-3">
-      <Skeleton className="h-4 w-24" />
-      <Skeleton className="h-10 w-64 sm:h-12" />
-      <Skeleton className="h-4 w-full max-w-md" />
+    <div className="flex flex-col gap-2">
+      <Skeleton className="my-1 h-4 w-24" />
+      <Skeleton className="h-12 w-64 sm:h-16" />
+      <div className="flex flex-col">
+        <Skeleton className="my-1 h-4 w-full max-w-md" />
+        {long ? (
+          <>
+            <Skeleton className="my-1 h-4 w-1/2 max-w-md" />
+            <Skeleton className="my-1 h-4 w-1/3 sm:hidden" />
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -50,8 +58,9 @@ export function ListPageSkeleton({ search = true }: { search?: boolean }) {
   return (
     <main className={PAGE_MAIN_CLASS} aria-busy="true">
       <LoadingStatus />
-      <HeaderSkeleton />
-      {search ? <Skeleton className="h-10 w-full max-w-md" /> : null}
+      {/* /franchises: no search, and a description that wraps. */}
+      <HeaderSkeleton long={!search} />
+      {search ? <Skeleton className="h-12 w-full max-w-md" /> : null}
       <CardGridSkeleton />
     </main>
   );
@@ -60,11 +69,7 @@ export function ListPageSkeleton({ search = true }: { search?: boolean }) {
 /** /collections: hero (title, search, spotlight strip), genre chip row, shelves. */
 export function CollectionsPageSkeleton() {
   return (
-    <main
-      data-surface="glass"
-      className="isolate flex flex-1 flex-col contain-inline-size"
-      aria-busy="true"
-    >
+    <main className="flex flex-1 flex-col" aria-busy="true">
       <LoadingStatus />
       <section>
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-6 py-12 lg:py-20">
@@ -119,53 +124,83 @@ export function CollectionsPageSkeleton() {
   );
 }
 
-type HeroBody = "media-grid" | "card-grid" | "text";
+function HeroText({ lines }: { lines: number }) {
+  return (
+    <div className="flex max-w-3xl flex-col">
+      {range(lines).map((i) => (
+        <Skeleton key={i} className="my-1 h-4 w-full" />
+      ))}
+    </div>
+  );
+}
 
-/** Backdrop hero with cover + title, then the page body. */
-export function HeroPageSkeleton({ body }: { body: HeroBody }) {
+/** Collection and franchise pages: cover and title on the page's light, then a grid. */
+export function HeroPageSkeleton({
+  body,
+}: {
+  body: "media-grid" | "card-grid";
+}) {
   return (
     <main className="flex flex-1 flex-col" aria-busy="true">
       <LoadingStatus />
-      <section className="border-b border-foreground/10">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-6 py-10 lg:flex-row lg:items-end lg:py-16">
-          <Skeleton className="aspect-2/3 w-40 lg:w-48" />
-          <div className="flex min-w-0 flex-1 flex-col gap-6">
-            <Skeleton className="h-4 w-28" />
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-10 w-3/4 max-w-xl lg:h-14" />
-            </div>
-            <div className="flex max-w-3xl flex-col gap-2">
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-5/6" />
-            </div>
-            <Skeleton className="h-11 w-64" />
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-6 py-16 lg:flex-row lg:items-end">
+        <Skeleton className="aspect-2/3 w-40 lg:w-48" />
+        <div className="flex min-w-0 flex-1 flex-col gap-6">
+          <Skeleton className="my-1 h-4 w-28" />
+          <div className="flex flex-col gap-2">
+            <Skeleton className="my-1 h-4 w-40" />
+            <Skeleton className="h-12 w-3/4 max-w-xl sm:h-16" />
+            <Skeleton className="my-1 h-4 w-64" />
           </div>
+          <HeroText lines={3} />
+          {body === "media-grid" ? <Skeleton className="size-12" /> : null}
         </div>
-      </section>
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-6 py-10">
+      </div>
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-6 pb-16">
         {body === "media-grid" ? (
           <>
+            <div className="glass-panel p-6">
+              <Skeleton className="my-1 h-4 w-48" />
+            </div>
             <div className="flex flex-wrap gap-2">
               {range(5).map((i) => (
-                <Skeleton key={i} className="h-9 w-28" />
+                <Skeleton key={i} className="h-10 w-28" />
               ))}
             </div>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4 xl:grid-cols-5">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4 xl:grid-cols-5">
               {range(10).map((i) => (
                 <PosterSkeleton key={i} />
               ))}
             </div>
           </>
-        ) : null}
-        {body === "card-grid" ? <CardGridSkeleton /> : null}
-        {body === "text" ? (
-          <div className="flex max-w-3xl flex-col gap-3">
-            {range(4).map((i) => (
-              <Skeleton key={i} className="h-4 w-full" />
-            ))}
+        ) : (
+          <>
+            <Skeleton className="h-12 w-full max-w-md" />
+            <CardGridSkeleton />
+          </>
+        )}
+      </div>
+    </main>
+  );
+}
+
+/** Movie and TV pages: back link, then a panel with the poster and facts. */
+export function MediaPageSkeleton() {
+  return (
+    <main className="flex flex-1 flex-col" aria-busy="true">
+      <LoadingStatus />
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-16">
+        <Skeleton className="my-1 h-4 w-40" />
+        <div className="glass-panel flex flex-col gap-8 p-6 lg:flex-row">
+          <Skeleton className="aspect-2/3 w-48 self-start lg:w-64" />
+          <div className="flex min-w-0 max-w-3xl flex-1 flex-col gap-6">
+            <Skeleton className="h-12 w-3/4 sm:h-16" />
+            <Skeleton className="h-6 w-40" />
+            <HeroText lines={3} />
+            <HeroText lines={2} />
+            <Skeleton className="h-6 w-64" />
           </div>
-        ) : null}
+        </div>
       </div>
     </main>
   );

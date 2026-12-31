@@ -1,5 +1,5 @@
-import { HeroPageSkeleton } from "@/components/page-skeletons";
+import { MediaPageSkeleton } from "@/components/page-skeletons";
 
 export default function Loading() {
-  return <HeroPageSkeleton body="text" />;
+  return <MediaPageSkeleton />;
 }

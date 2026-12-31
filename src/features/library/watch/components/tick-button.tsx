@@ -45,23 +45,21 @@ export function TickButton({
       className={cn(
         "flex flex-col gap-2",
         overlay
-          ? "absolute top-2 right-2 z-10 w-44 max-w-[calc(100%-1rem)] items-end"
+          ? "absolute top-4 right-4 z-10 w-44 max-w-[calc(100%-2rem)] items-end"
           : "items-start",
       )}
     >
       <Button
         type="button"
         variant="outline"
-        size={overlay ? "icon" : "lg"}
+        size={overlay ? "icon-lg" : "lg"}
         className={
           overlay
-            ? cn(
-                "size-11 bg-background/90 dark:bg-background/90 dark:hover:bg-muted",
-                watched
-                  ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90 dark:bg-primary dark:hover:bg-primary/90"
-                  : "text-muted-foreground hover:text-foreground",
-              )
-            : "h-11 px-4"
+            ? watched
+              ? "border-primary! bg-primary! text-primary-foreground"
+              : // `!` beats the outline variant's thinner glass, unreadable over bright posters.
+                "glass-popup! text-muted-foreground hover:text-foreground"
+            : undefined
         }
         aria-label={`Mark watched: ${label}`}
         title={overlay ? (watched ? "Watched" : "Mark watched") : undefined}
