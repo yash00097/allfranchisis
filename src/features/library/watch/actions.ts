@@ -29,6 +29,7 @@ import {
   rowsToWatch,
   summarize,
   WHOLE_TITLE,
+  type WatchEntry,
   type WatchScope,
   type WatchStatus,
 } from "@/features/library/watch/rules";
@@ -46,6 +47,7 @@ export type TickResult = {
   completed: Completed;
 };
 type Result = { error: string | null };
+type CollectionKey = { userId: string; collectionId: string };
 
 const GENERIC_ERROR = "Could not update progress. Please try again.";
 const SLUG_REQUIRED = "Collection is required.";
@@ -106,9 +108,24 @@ async function resolvePlan(tx: Tx, { slug, scope, entries: refs }: PlanInput) {
   return { error: null, collection, entries, rows } as const;
 }
 
+async function isPlanComplete(
+  tx: Tx,
+  userId: string,
+  entries: WatchEntry[],
+  scope: WatchScope,
+  plan: Set<string>,
+) {
+  const progress = await readProgress(
+    tx,
+    userId,
+    entries.map((e) => e.mediaItemId),
+  );
+  return summarize({ entries, scope, plan, progress }).complete;
+}
+
 async function replacePlanRows(
   tx: Tx,
-  key: { userId: string; collectionId: string },
+  key: CollectionKey,
   rows: ProgressRow[],
 ) {
   await tx.userCollectionPlanItem.deleteMany({ where: key });
@@ -143,16 +160,13 @@ export async function startWatching(
       });
       await replacePlanRows(tx, key, rows);
 
-      const { complete } = summarize({
+      const complete = await isPlanComplete(
+        tx,
+        user.id,
         entries,
         scope,
-        plan: keySet(rows),
-        progress: await readProgress(
-          tx,
-          user.id,
-          entries.map((e) => e.mediaItemId),
-        ),
-      });
+        keySet(rows),
+      );
       // D10: everything in the plan is already ticked through other collections.
       if (complete)
         await tx.userCollectionStatus.update({
@@ -191,16 +205,13 @@ export async function editPlan(
       if (!count) return fail(NOT_STARTED);
       await replacePlanRows(tx, key, rows);
 
-      const { complete } = summarize({
+      const complete = await isPlanComplete(
+        tx,
+        user.id,
         entries,
         scope,
-        plan: keySet(rows),
-        progress: await readProgress(
-          tx,
-          user.id,
-          entries.map((e) => e.mediaItemId),
-        ),
-      });
+        keySet(rows),
+      );
       if (!complete) return { error: null, completed: false };
       // A Completed collection stays Completed; only In Progress moves.
       const moved = await tx.userCollectionStatus.updateMany({
@@ -212,6 +223,63 @@ export async function editPlan(
     fail,
     () => [slug],
   );
+}
+
+async function untickEntry(
+  tx: Tx,
+  userId: string,
+  entry: WatchEntry,
+  entries: WatchEntry[],
+  progress: Set<string>,
+) {
+  const { mediaItemId } = entry;
+  // R7: a whole-title row covered the sibling groups; keep them done.
+  if (
+    entry.seasonNumbers &&
+    progress.has(rowKey({ mediaItemId, seasonNumber: WHOLE_TITLE }))
+  ) {
+    const siblings = entries
+      .filter((e) => e.mediaItemId === mediaItemId && e.key !== entry.key)
+      .flatMap((e) => e.seasonNumbers ?? []);
+    if (siblings.length)
+      await tx.userMediaProgress.createMany({
+        data: siblings.map((seasonNumber) => ({
+          userId,
+          mediaItemId,
+          seasonNumber,
+        })),
+        skipDuplicates: true,
+      });
+  }
+  const { seasonNumbers } = rowsToUnwatch(entry);
+  await tx.userMediaProgress.deleteMany({
+    where: {
+      userId,
+      mediaItemId,
+      ...(seasonNumbers === "all"
+        ? {}
+        : { seasonNumber: { in: seasonNumbers } }),
+    },
+  });
+}
+
+// An unticked in-plan title moves a Completed collection back to In Progress.
+async function reopenIfInPlan(tx: Tx, key: CollectionKey, entry: WatchEntry) {
+  const row = await tx.userCollectionStatus.findUnique({
+    where: { userId_collectionId: key },
+    select: { status: true, scope: true },
+  });
+  if (row?.status !== "WATCHED") return false;
+
+  const plan =
+    row.scope === "CUSTOM" ? await readPlan(tx, key) : new Set<string>();
+  if (!isInScope(entry, row.scope, plan)) return false;
+
+  const { count } = await tx.userCollectionStatus.updateMany({
+    where: { ...key, status: "WATCHED" },
+    data: { status: "WATCHING" },
+  });
+  return count > 0;
 }
 
 export async function setEntryWatched(input: {
@@ -235,8 +303,7 @@ export async function setEntryWatched(input: {
       const entry = findEntry(entries, ref);
       if (!entry) return fail(NOT_IN_COLLECTION);
 
-      const { mediaItemId } = entry;
-      const progress = await readProgress(tx, user.id, [mediaItemId]);
+      const progress = await readProgress(tx, user.id, [entry.mediaItemId]);
 
       if (watched) {
         const ticked = await tick(
@@ -248,54 +315,12 @@ export async function setEntryWatched(input: {
         return { error: null, ...ticked, reopened: false };
       }
 
-      // R7: a whole-title row covered the sibling groups; keep them done.
-      if (
-        entry.seasonNumbers &&
-        progress.has(rowKey({ mediaItemId, seasonNumber: WHOLE_TITLE }))
-      ) {
-        const siblings = entries
-          .filter((e) => e.mediaItemId === mediaItemId && e.key !== entry.key)
-          .flatMap((e) => e.seasonNumbers ?? []);
-        if (siblings.length)
-          await tx.userMediaProgress.createMany({
-            data: siblings.map((seasonNumber) => ({
-              userId: user.id,
-              mediaItemId,
-              seasonNumber,
-            })),
-            skipDuplicates: true,
-          });
-      }
-      const { seasonNumbers } = rowsToUnwatch(entry);
-      await tx.userMediaProgress.deleteMany({
-        where: {
-          userId: user.id,
-          mediaItemId,
-          ...(seasonNumbers === "all"
-            ? {}
-            : { seasonNumber: { in: seasonNumbers } }),
-        },
-      });
-
-      const key = { userId: user.id, collectionId: collection.id };
-      const status = await tx.userCollectionStatus.findUnique({
-        where: { userId_collectionId: key },
-        select: { status: true, scope: true },
-      });
-      let reopened = false;
-      if (status?.status === "WATCHED") {
-        const plan =
-          status.scope === "CUSTOM"
-            ? await readPlan(tx, key)
-            : new Set<string>();
-        if (isInScope(entry, status.scope, plan)) {
-          const { count } = await tx.userCollectionStatus.updateMany({
-            where: { ...key, status: "WATCHED" },
-            data: { status: "WATCHING" },
-          });
-          reopened = count > 0;
-        }
-      }
+      await untickEntry(tx, user.id, entry, entries, progress);
+      const reopened = await reopenIfInPlan(
+        tx,
+        { userId: user.id, collectionId: collection.id },
+        entry,
+      );
       return { error: null, inserted: [], completed: [], reopened };
     },
     fail,
@@ -379,17 +404,13 @@ export async function setWatchStatus(input: {
       if (!row) return failed(NOT_STARTED);
 
       if (status === "WATCHED") {
-        const entries = buildEntries(collection.media);
-        const { complete } = summarize({
-          entries,
-          scope: row.scope,
-          plan: await readPlan(tx, key),
-          progress: await readProgress(
-            tx,
-            user.id,
-            entries.map((e) => e.mediaItemId),
-          ),
-        });
+        const complete = await isPlanComplete(
+          tx,
+          user.id,
+          buildEntries(collection.media),
+          row.scope,
+          await readPlan(tx, key),
+        );
         if (!complete)
           return failed("Some titles in your plan are not watched yet.");
       }

@@ -1,5 +1,6 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import { RefreshCw, Scissors, Split } from "lucide-react";
 import { useState, useTransition } from "react";
 import {
@@ -112,15 +113,16 @@ export function SeasonSeparationDialog({
     setError("");
     startSaving(async () => {
       try {
-        await saveSeasonSeparation(formData);
+        const result = await saveSeasonSeparation(formData);
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
         setOpen(false);
         onChanged();
-      } catch (saveError) {
-        setError(
-          saveError instanceof Error
-            ? saveError.message
-            : "Could not save season separation.",
-        );
+      } catch (cause) {
+        Sentry.captureException(cause);
+        setError("Could not save season separation.");
       }
     });
   }
@@ -133,14 +135,15 @@ export function SeasonSeparationDialog({
     startRefreshing(async () => {
       try {
         const result = await refreshTvSeasonSeparation(formData);
+        if (result.error !== undefined) {
+          setError(result.error);
+          return;
+        }
         setGroups(result.groups.map((group) => [...group.seasonNumbers]));
         onChanged();
-      } catch (refreshError) {
-        setError(
-          refreshError instanceof Error
-            ? refreshError.message
-            : "Could not refresh seasons from TMDB.",
-        );
+      } catch (cause) {
+        Sentry.captureException(cause);
+        setError("Could not refresh seasons from TMDB.");
       }
     });
   }

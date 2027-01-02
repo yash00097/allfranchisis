@@ -2,7 +2,6 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
-import type { MediaType } from "@/generated/prisma/client";
 import { COLLECTIONS_TAG, reviveDates } from "@/features/collections/cache";
 import {
   COLLECTION_GENRES,
@@ -134,11 +133,5 @@ function readCollectionBySlug(slug: string) {
         orderBy: { displayOrder: "asc" },
       },
     },
-  });
-}
-
-export async function getMediaItem(tmdbId: number, mediaType: MediaType) {
-  return getPrismaClient().mediaItem.findUnique({
-    where: { tmdbId_mediaType: { tmdbId, mediaType } },
   });
 }

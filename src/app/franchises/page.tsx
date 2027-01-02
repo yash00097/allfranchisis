@@ -1,7 +1,7 @@
 import { Layers } from "lucide-react";
 import { AmbientSource } from "@/components/ambient-light";
 import { PAGE_MAIN_CLASS, PageHeader } from "@/components/page-header";
-import { imagePriorityFor } from "@/features/collections/components/collection-card";
+import { imagePriorityFor } from "@/components/cover-image";
 import { Badge } from "@/components/ui/badge";
 import { FranchiseCard } from "@/features/franchises/components/franchise-card";
 import {

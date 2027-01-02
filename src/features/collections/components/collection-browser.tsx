@@ -2,11 +2,8 @@
 
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import {
-  CollectionCard,
-  type ImagePriority,
-  imagePriorityFor,
-} from "@/features/collections/components/collection-card";
+import { type ImagePriority, imagePriorityFor } from "@/components/cover-image";
+import { CollectionCard } from "@/features/collections/components/collection-card";
 import { CollectionSearch } from "@/features/collections/components/collection-search";
 import type { CollectionOrderSummary } from "@/features/collections/home-rules";
 import {
@@ -24,7 +21,6 @@ export type BrowserCollection = {
   coverImageUrl: string | null;
   _count: { media: number };
   status?: "WATCHING" | "WATCHED" | null;
-  isFavorite?: boolean;
   order?: CollectionOrderSummary;
 };
 

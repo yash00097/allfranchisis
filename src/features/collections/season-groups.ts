@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { CollectionMediaSeasonGroup } from "@/generated/prisma/client";
-import { getTvDetails } from "@/lib/tmdb";
+import { ExpectedError } from "@/lib/expected-error";
 import type { TmdbTv } from "@/lib/tmdb/types";
 
 export type SeasonGroupView = {
@@ -23,24 +23,6 @@ export function availableSeasonNumbers(tv: TmdbTv) {
     .sort((left, right) => left - right);
 }
 
-export function seasonLabel(seasonNumbers: number[]) {
-  if (!seasonNumbers.length) return "No seasons";
-  const labels = seasonNumbers.map((number) =>
-    number === 0 ? "Specials" : `Season ${number}`,
-  );
-  if (seasonNumbers.length === 1) return labels[0];
-  if (
-    seasonNumbers.every(
-      (number, index) => index === 0 || number === seasonNumbers[index - 1] + 1,
-    )
-  ) {
-    const first = seasonNumbers[0] === 0 ? "Specials" : `S${seasonNumbers[0]}`;
-    const last = `S${seasonNumbers[seasonNumbers.length - 1]}`;
-    return `${first}-${last}`;
-  }
-  return labels.join(", ");
-}
-
 export function defaultSeasonGroups(
   seasonNumbers: number[],
   displayOrder: number,
@@ -59,17 +41,19 @@ export function validateSeasonGroups(
   groups: Array<{ seasons: number[] }>,
   available: number[],
 ) {
-  if (!groups.length) throw new Error("At least one season group is required.");
+  if (!groups.length)
+    throw new ExpectedError("At least one season group is required.");
   const expected = new Set(available);
   const seen = new Set<number>();
   const normalized = groups.map((group) => {
     const seasons = [...new Set(group.seasons)].sort(
       (left, right) => left - right,
     );
-    if (!seasons.length) throw new Error("Season groups cannot be empty.");
+    if (!seasons.length)
+      throw new ExpectedError("Season groups cannot be empty.");
     for (const season of seasons) {
       if (!expected.has(season) || seen.has(season)) {
-        throw new Error(
+        throw new ExpectedError(
           "Season groups must contain each TMDB season exactly once.",
         );
       }
@@ -77,13 +61,15 @@ export function validateSeasonGroups(
     }
     for (let index = 1; index < seasons.length; index += 1) {
       if (seasons[index] !== seasons[index - 1] + 1) {
-        throw new Error("Season groups must contain contiguous seasons.");
+        throw new ExpectedError(
+          "Season groups must contain contiguous seasons.",
+        );
       }
     }
     return seasons;
   });
   if (seen.size !== expected.size) {
-    throw new Error(
+    throw new ExpectedError(
       "Season groups must contain each TMDB season exactly once.",
     );
   }
@@ -113,6 +99,9 @@ export function mapSeasonGroups(
     .sort((left, right) => left.displayOrder - right.displayOrder);
 }
 
+// A new season joins the group holding the season before it, so every group stays
+// contiguous and the split can still be saved. Specials (0) have no season before
+// them and join the group with the earliest season.
 export function appendNewSeasons(
   groups: SeasonGroupView[],
   available: number[],
@@ -120,16 +109,22 @@ export function appendNewSeasons(
   const known = new Set(groups.flatMap((group) => group.seasonNumbers));
   const newSeasons = available.filter((season) => !known.has(season));
   if (!newSeasons.length) return groups;
-  const last = groups.at(-1);
-  if (!last) return defaultSeasonGroups(available, 0);
-  return groups.map((group, index) =>
-    index === groups.length - 1
-      ? { ...group, seasonNumbers: [...group.seasonNumbers, ...newSeasons] }
-      : group,
-  );
-}
+  if (!groups.length) return defaultSeasonGroups(available, 0);
 
-export async function fetchTvSeasons(tmdbId: number) {
-  const tv = await getTvDetails(tmdbId);
-  return { tv, seasonNumbers: availableSeasonNumbers(tv) };
+  const next = groups.map((group) => ({
+    ...group,
+    seasonNumbers: [...group.seasonNumbers],
+  }));
+  for (const season of newSeasons) {
+    const placed = next.flatMap((group) => group.seasonNumbers);
+    const earlier = placed.filter((number) => number < season);
+    const neighbor = earlier.length
+      ? Math.max(...earlier)
+      : Math.min(...placed);
+    const target =
+      next.find((group) => group.seasonNumbers.includes(neighbor)) ?? next[0];
+    target.seasonNumbers.push(season);
+    target.seasonNumbers.sort((left, right) => left - right);
+  }
+  return next;
 }

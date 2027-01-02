@@ -17,22 +17,6 @@ export async function getCollectionFavorite({
   );
 }
 
-export async function getCollectionFavorites({
-  userId,
-  collectionIds,
-}: {
-  userId: string;
-  collectionIds: string[];
-}): Promise<Set<string>> {
-  if (collectionIds.length === 0) return new Set();
-
-  const rows = await getPrismaClient().userCollectionFavorite.findMany({
-    where: { userId, collectionId: { in: collectionIds } },
-    select: { collectionId: true },
-  });
-  return new Set(rows.map((row) => row.collectionId));
-}
-
 export async function listUserFavoriteCollections({
   userId,
 }: {

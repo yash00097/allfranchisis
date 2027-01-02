@@ -1,23 +1,26 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import {
   addCollectionToFranchise,
   createFranchise,
   deleteFranchise,
-  type FranchiseActionResult,
   removeCollectionFromFranchise,
   reorderFranchiseCollections,
   updateFranchise,
 } from "@/features/franchises/actions";
+import { FormError, FormField } from "@/components/form-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  type ManagerAction,
+  useManagerAction,
+} from "@/hooks/use-manager-action";
+import { moveItem } from "@/lib/move-item";
 
 type ManagerCollection = { id: string; name: string; slug: string };
 
@@ -30,33 +33,6 @@ type ManagerFranchise = {
   backdropUrl: string | null;
   collections: ManagerCollection[];
 };
-
-type Action = (formData: FormData) => Promise<FranchiseActionResult>;
-
-function useFranchiseAction() {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState("");
-
-  function run(action: Action, formData: FormData, onSuccess?: () => void) {
-    setError("");
-    startTransition(async () => {
-      try {
-        const result = await action(formData);
-        if (result.error) {
-          setError(result.error);
-          return;
-        }
-        onSuccess?.();
-        router.refresh();
-      } catch {
-        setError("Something went wrong. Please try again.");
-      }
-    });
-  }
-
-  return { pending, error, run };
-}
 
 export function FranchiseManager({
   franchises,
@@ -86,7 +62,7 @@ export function FranchiseManager({
 }
 
 function CreateFranchiseCard() {
-  const { pending, error, run } = useFranchiseAction();
+  const { pending, error, run } = useManagerAction();
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -106,7 +82,7 @@ function CreateFranchiseCard() {
             <Button type="submit" className="w-fit" disabled={pending}>
               {pending ? "Creating..." : "Create franchise"}
             </Button>
-            <ErrorMessage error={error} />
+            <FormError error={error} />
           </div>
         </form>
       </CardContent>
@@ -121,7 +97,7 @@ function ManagedFranchise({
   franchise: ManagerFranchise;
   allCollections: { id: string; name: string }[];
 }) {
-  const { pending, error, run } = useFranchiseAction();
+  const { pending, error, run } = useManagerAction();
   const [order, setOrder] = useState(franchise.collections);
   const orderChanged = order.some(
     (collection, index) => collection.id !== franchise.collections[index]?.id,
@@ -129,7 +105,7 @@ function ManagedFranchise({
   const memberIds = new Set(franchise.collections.map((c) => c.id));
   const available = allCollections.filter((c) => !memberIds.has(c.id));
 
-  function submitWith(action: Action, fields: Record<string, string>) {
+  function submitWith(action: ManagerAction, fields: Record<string, string>) {
     const formData = new FormData();
     formData.set("franchiseId", franchise.id);
     for (const [key, value] of Object.entries(fields)) formData.set(key, value);
@@ -201,7 +177,7 @@ function ManagedFranchise({
                     variant="ghost"
                     aria-label={`Move ${collection.name} up`}
                     disabled={pending || index === 0}
-                    onClick={() => setOrder(move(order, index, -1))}
+                    onClick={() => setOrder(moveItem(order, index, -1))}
                   >
                     <ArrowUp />
                   </Button>
@@ -211,7 +187,7 @@ function ManagedFranchise({
                     variant="ghost"
                     aria-label={`Move ${collection.name} down`}
                     disabled={pending || index === order.length - 1}
-                    onClick={() => setOrder(move(order, index, 1))}
+                    onClick={() => setOrder(moveItem(order, index, 1))}
                   >
                     <ArrowDown />
                   </Button>
@@ -281,7 +257,7 @@ function ManagedFranchise({
           )}
         </section>
 
-        <ErrorMessage error={error} />
+        <FormError error={error} />
 
         <Button
           type="button"
@@ -307,27 +283,27 @@ function FranchiseFields({
 }) {
   return (
     <>
-      <Field
+      <FormField
         id={`${idPrefix}-name`}
         label="Name"
         name="name"
         defaultValue={franchise?.name}
         required
       />
-      <Field
+      <FormField
         id={`${idPrefix}-slug`}
         label="Slug"
         name="slug"
         defaultValue={franchise?.slug}
         placeholder="Optional, generated from name"
       />
-      <Field
+      <FormField
         id={`${idPrefix}-cover`}
         label="Cover image URL or TMDB path"
         name="coverImageUrl"
         defaultValue={franchise?.coverImageUrl ?? ""}
       />
-      <Field
+      <FormField
         id={`${idPrefix}-backdrop`}
         label="Backdrop image URL or TMDB path"
         name="backdropUrl"
@@ -344,39 +320,4 @@ function FranchiseFields({
       </label>
     </>
   );
-}
-
-function Field({
-  id,
-  label,
-  ...inputProps
-}: {
-  id: string;
-  label: string;
-  name: string;
-  defaultValue?: string;
-  placeholder?: string;
-  required?: boolean;
-}) {
-  return (
-    <label className="grid gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Input id={id} {...inputProps} />
-    </label>
-  );
-}
-
-function ErrorMessage({ error }: { error: string }) {
-  return error ? (
-    <p className="text-sm text-destructive" role="alert">
-      {error}
-    </p>
-  ) : null;
-}
-
-function move<T>(items: T[], index: number, offset: number) {
-  const next = [...items];
-  const target = index + offset;
-  [next[index], next[target]] = [next[target], next[index]];
-  return next;
 }

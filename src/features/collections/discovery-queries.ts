@@ -44,36 +44,21 @@ async function readCollectionDiscovery() {
     }),
   ]);
 
-  const [favoriteCollections, watchedCollections] = await Promise.all([
-    prisma.collection.findMany({
-      where: {
-        id: { in: favoriteGroups.map(({ collectionId }) => collectionId) },
-      },
-      include: mediaCount,
-    }),
-    prisma.collection.findMany({
-      where: {
-        id: { in: watchedGroups.map(({ collectionId }) => collectionId) },
-      },
-      include: mediaCount,
-    }),
+  const [mostFavorited, mostWatched] = await Promise.all([
+    readRanked(favoriteGroups),
+    readRanked(watchedGroups),
   ]);
-  const favoritesById = new Map(
-    favoriteCollections.map((collection) => [collection.id, collection]),
-  );
-  const collectionsById = new Map(
-    watchedCollections.map((collection) => [collection.id, collection]),
-  );
+  return { recentlyUpdated, mostFavorited, mostWatched };
+}
 
-  return {
-    recentlyUpdated,
-    mostFavorited: favoriteGroups.flatMap(({ collectionId }) => {
-      const collection = favoritesById.get(collectionId);
-      return collection ? [collection] : [];
-    }),
-    mostWatched: watchedGroups.flatMap(({ collectionId }) => {
-      const collection = collectionsById.get(collectionId);
-      return collection ? [collection] : [];
-    }),
-  };
+// `id IN (...)` returns rows in any order; this restores the ranking.
+async function readRanked(ranking: { collectionId: string }[]) {
+  const collections = await getPrismaClient().collection.findMany({
+    where: { id: { in: ranking.map(({ collectionId }) => collectionId) } },
+    include: mediaCount,
+  });
+  const byId = new Map(
+    collections.map((collection) => [collection.id, collection]),
+  );
+  return ranking.flatMap(({ collectionId }) => byId.get(collectionId) ?? []);
 }

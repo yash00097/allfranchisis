@@ -1,5 +1,8 @@
 import { currentUser } from "@clerk/nextjs/server";
-import { upsertClerkUser } from "@/lib/auth/upsert-clerk-user";
+import {
+  clerkDisplayName,
+  upsertClerkUser,
+} from "@/lib/auth/upsert-clerk-user";
 
 export async function syncCurrentUser() {
   const clerkUser = await currentUser();
@@ -16,10 +19,9 @@ export async function syncCurrentUser() {
     );
   }
 
-  const name =
-    [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
-    clerkUser.username ||
-    "Clerk user";
-
-  return upsertClerkUser({ clerkId: clerkUser.id, email, name });
+  return upsertClerkUser({
+    clerkId: clerkUser.id,
+    email,
+    name: clerkDisplayName(clerkUser),
+  });
 }

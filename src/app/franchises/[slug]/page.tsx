@@ -6,11 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { AmbientSource } from "@/components/ambient-light";
 import { HeroArtwork } from "@/components/hero-artwork";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { getCollectionFavorites } from "@/features/library/favorites/queries";
 import { getFranchiseBySlug } from "@/features/franchises/queries";
 import { resolveImage, tmdbSrcSet } from "@/lib/tmdb/images";
-import { getCollectionStatuses } from "@/features/library/watch/queries";
-import type { WatchStatus } from "@/features/library/watch/rules";
+import { withWatchStatuses } from "@/features/library/watch/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -26,19 +24,10 @@ export default async function FranchisePage({ params }: FranchisePageProps) {
   ]);
   if (!franchise) notFound();
 
-  const collections = franchise.collections.map(({ collection }) => collection);
-  const collectionIds = collections.map((collection) => collection.id);
-  const [statuses, favorites] = user
-    ? await Promise.all([
-        getCollectionStatuses({ userId: user.id, collectionIds }),
-        getCollectionFavorites({ userId: user.id, collectionIds }),
-      ])
-    : [new Map<string, WatchStatus>(), new Set<string>()];
-  const collectionsWithStatus = collections.map((collection) => ({
-    ...collection,
-    status: statuses.get(collection.id) ?? null,
-    isFavorite: user ? favorites.has(collection.id) : undefined,
-  }));
+  const collections = await withWatchStatuses(
+    user?.id,
+    franchise.collections.map(({ collection }) => collection),
+  );
   const backdrop = resolveImage(franchise.backdropUrl, "w1280");
   const cover = resolveImage(franchise.coverImageUrl, "w780");
   const count = collections.length;
@@ -91,7 +80,7 @@ export default async function FranchisePage({ params }: FranchisePageProps) {
       <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-6 pb-16">
         {count ? (
           <CollectionBrowser
-            collections={collectionsWithStatus}
+            collections={collections}
             emptyTitle="No collections in this franchise"
             emptyDescription="Try a different collection name."
           />

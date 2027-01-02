@@ -30,13 +30,11 @@ import {
 } from "@/features/collections";
 import { isCollectionGenre } from "@/features/collections/genres";
 import { dedupeShelves } from "@/features/collections/home-rules";
-import { getCollectionFavorites } from "@/features/library/favorites/queries";
 import { WatchProvider } from "@/features/library/watch/components/watch-provider";
 import {
-  getCollectionStatuses,
   listWatchLibrary,
+  withWatchStatuses,
 } from "@/features/library/watch/queries";
-import type { WatchStatus } from "@/features/library/watch/rules";
 import { resolveImage } from "@/lib/tmdb/images";
 
 export const dynamic = "force-dynamic";
@@ -63,21 +61,11 @@ export default async function CollectionsPage({
           return null;
         }),
   ]);
-  const collectionIds = allCollections.map((collection) => collection.id);
-  const [statuses, favorites, watching] = user
-    ? await Promise.all([
-        getCollectionStatuses({ userId: user.id, collectionIds }),
-        getCollectionFavorites({ userId: user.id, collectionIds }),
-        activeGenre ? [] : listWatchLibrary(user.id, "WATCHING"),
-      ])
-    : [new Map<string, WatchStatus>(), new Set<string>(), []];
-
   // Search spans every collection, not just the genre or shelves shown.
-  const searchPool = allCollections.map((collection) => ({
-    ...collection,
-    status: statuses.get(collection.id) ?? null,
-    isFavorite: user ? favorites.has(collection.id) : undefined,
-  }));
+  const [searchPool, watching] = await Promise.all([
+    withWatchStatuses(user?.id, allCollections),
+    user && !activeGenre ? listWatchLibrary(user.id, "WATCHING") : [],
+  ]);
 
   if (!searchPool.length) {
     return (

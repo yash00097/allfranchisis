@@ -8,6 +8,21 @@ type ClerkUserIdentity = {
   name: string;
 };
 
+// Shared by the webhook and the lazy sync, so they never overwrite each other's name.
+export function clerkDisplayName({
+  firstName,
+  lastName,
+  username,
+}: {
+  firstName: string | null;
+  lastName: string | null;
+  username: string | null;
+}) {
+  return (
+    [firstName, lastName].filter(Boolean).join(" ") || username || "Clerk user"
+  );
+}
+
 export async function upsertClerkUser(identity: ClerkUserIdentity) {
   const prisma = getPrismaClient();
 

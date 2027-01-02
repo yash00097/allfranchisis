@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { Prisma } from "@/generated/prisma/client";
 import { requireCollectionManager } from "@/lib/auth/collection-manager";
 import { invalidateFranchises } from "@/features/collections/cache";
 import { parseStringArray, slugify, text } from "@/lib/form-data";
 import { getPrismaClient } from "@/lib/prisma";
+import { isUniqueViolation } from "@/lib/prisma-errors";
 
 // Expected failures are returned, not thrown: Next redacts thrown messages in production.
 export type FranchiseActionResult = { error?: string };
@@ -28,13 +28,6 @@ function franchiseFields(formData: FormData) {
     coverImageUrl: text(formData, "coverImageUrl") || null,
     backdropUrl: text(formData, "backdropUrl") || null,
   };
-}
-
-function isUniqueViolation(error: unknown) {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === "P2002"
-  );
 }
 
 async function saveFranchise(

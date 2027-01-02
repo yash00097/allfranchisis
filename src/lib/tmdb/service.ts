@@ -1,5 +1,7 @@
 import "server-only";
 
+import { ExpectedError } from "@/lib/expected-error";
+import { TmdbError } from "@/lib/tmdb/errors";
 import type {
   TmdbMovie,
   TmdbSeason,
@@ -15,7 +17,7 @@ function getCredential() {
   const apiKey = process.env.TMDB_API_Key?.trim();
 
   if (!bearerToken && !apiKey) {
-    throw new Error("TMDB credentials are not configured on the server.");
+    throw new TmdbError("TMDB credentials are not configured on the server.");
   }
 
   return { bearerToken, apiKey };
@@ -30,7 +32,9 @@ function validateId(value: number) {
 function validateQuery(query: string) {
   const normalized = query.trim();
   if (normalized.length < 2 || normalized.length > 100) {
-    throw new Error("TMDB search queries must contain 2 to 100 characters.");
+    throw new ExpectedError(
+      "TMDB search queries must contain 2 to 100 characters.",
+    );
   }
   return normalized;
 }
@@ -65,10 +69,12 @@ async function tmdbFetch<T>(path: string, params?: URLSearchParams) {
         });
 
         if (response.status === 429) {
-          throw new Error("TMDB rate limit reached. Please try again shortly.");
+          throw new TmdbError(
+            "TMDB rate limit reached. Please try again shortly.",
+          );
         }
         if (!response.ok) {
-          throw new Error(
+          throw new TmdbError(
             `TMDB request failed with status ${response.status}.`,
           );
         }
@@ -76,20 +82,13 @@ async function tmdbFetch<T>(path: string, params?: URLSearchParams) {
         return (await response.json()) as T;
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") {
-          throw new Error("TMDB request timed out.");
+          throw new TmdbError("TMDB request timed out.");
         }
-        if (error instanceof TypeError && attempt === 0) {
-          continue;
-        }
-        if (error instanceof TypeError) {
-          throw new Error(
-            "Unable to reach TMDB. Check the server network connection and try again.",
-          );
-        }
-        throw error;
+        // fetch reports network failures as TypeError: those get one retry.
+        if (!(error instanceof TypeError)) throw error;
       }
     }
-    throw new Error(
+    throw new TmdbError(
       "Unable to reach TMDB. Check the server network connection and try again.",
     );
   } finally {

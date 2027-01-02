@@ -117,7 +117,7 @@ export async function listWatchLibrary(
   });
 }
 
-export async function getCollectionStatuses({
+async function getCollectionStatuses({
   userId,
   collectionIds,
 }: {
@@ -132,4 +132,21 @@ export async function getCollectionStatuses({
   });
 
   return new Map(rows.map((row) => [row.collectionId, row.status]));
+}
+
+// Adds the viewer's status badge to each collection; null when signed out.
+export async function withWatchStatuses<T extends { id: string }>(
+  userId: string | undefined,
+  collections: T[],
+): Promise<(T & { status: WatchStatus | null })[]> {
+  const statuses = userId
+    ? await getCollectionStatuses({
+        userId,
+        collectionIds: collections.map(({ id }) => id),
+      })
+    : null;
+  return collections.map((collection) => ({
+    ...collection,
+    status: statuses?.get(collection.id) ?? null,
+  }));
 }

@@ -1,20 +1,11 @@
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
 import * as Sentry from "@sentry/nextjs";
 import type { NextRequest } from "next/server";
-import { upsertClerkUser } from "@/lib/auth/upsert-clerk-user";
+import {
+  clerkDisplayName,
+  upsertClerkUser,
+} from "@/lib/auth/upsert-clerk-user";
 import { getPrismaClient } from "@/lib/prisma";
-
-function getUserName(user: {
-  first_name: string | null;
-  last_name: string | null;
-  username: string | null;
-}) {
-  return (
-    [user.first_name, user.last_name].filter(Boolean).join(" ") ||
-    user.username ||
-    "Clerk user"
-  );
-}
 
 function getPrimaryEmail(user: {
   email_addresses: Array<{
@@ -59,7 +50,11 @@ export async function POST(request: NextRequest) {
     await upsertClerkUser({
       clerkId: event.data.id,
       email,
-      name: getUserName(event.data),
+      name: clerkDisplayName({
+        firstName: event.data.first_name,
+        lastName: event.data.last_name,
+        username: event.data.username,
+      }),
     });
   }
 

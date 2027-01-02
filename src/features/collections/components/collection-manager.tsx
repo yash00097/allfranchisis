@@ -1,12 +1,13 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
-import { useFormStatus } from "react-dom";
+import { type ReactNode, useEffect, useState } from "react";
 import {
   addMediaToCollection,
   createCollection,
   deleteCollection,
+  type MediaSearchResult,
   removeMediaFromCollection,
   reorderCollectionMedia,
   searchCollectionMedia,
@@ -15,6 +16,7 @@ import {
 } from "@/features/collections/actions";
 import { GenreMultiselect } from "@/features/collections/components/genre-multiselect";
 import { SeasonSeparationDialog } from "@/features/collections/components/season-separation-dialog";
+import { FormError, FormField } from "@/components/form-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +29,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { formatSeasonLabel } from "@/features/library/watch/rules";
+import {
+  type ManagerAction,
+  useManagerAction,
+} from "@/hooks/use-manager-action";
+import { moveItem } from "@/lib/move-item";
 import { tmdbImage } from "@/lib/tmdb/images";
 
 type ManagerMedia = {
@@ -72,16 +80,6 @@ type ManagerCollection = {
   media: ManagerMedia[];
 };
 
-type SearchResult = {
-  id: number;
-  mediaType: "MOVIE" | "TV";
-  title: string;
-  overview: string;
-  posterPath: string | null;
-  releaseDate: string;
-  voteAverage: number | null;
-};
-
 export function CollectionManager({
   collections,
 }: {
@@ -89,7 +87,7 @@ export function CollectionManager({
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchResults, setSearchResults] = useState<MediaSearchResult[]>([]);
   const [selectedCollection, setSelectedCollection] = useState(
     collections[0]?.id ?? "",
   );
@@ -97,6 +95,7 @@ export function CollectionManager({
   const [searchError, setSearchError] = useState("");
   const [addingKey, setAddingKey] = useState("");
   const [addError, setAddError] = useState("");
+  const create = useManagerAction();
   const activeCollection = collections.find(
     (collection) => collection.id === selectedCollection,
   );
@@ -109,16 +108,24 @@ export function CollectionManager({
     }
   }, [collections, selectedCollection]);
 
+  // onSubmit, not `action`: React clears an `action` form even when saving fails.
+  function handleCreate(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    create.run(createCollection, new FormData(form), () => form.reset());
+  }
+
   async function handleSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSearching(true);
     setSearchError("");
     try {
-      setSearchResults(await searchCollectionMedia(query));
-    } catch (error) {
-      setSearchError(
-        error instanceof Error ? error.message : "TMDB search failed.",
-      );
+      const result = await searchCollectionMedia(query);
+      if (result.error !== undefined) setSearchError(result.error);
+      setSearchResults(result.error === undefined ? result.results : []);
+    } catch (cause) {
+      Sentry.captureException(cause);
+      setSearchError("TMDB search failed.");
       setSearchResults([]);
     } finally {
       setSearching(false);
@@ -130,24 +137,15 @@ export function CollectionManager({
     setAddingKey(key);
     setAddError("");
     try {
-      await addMediaToCollection(formData);
-      setAddError("");
-      router.refresh();
-    } catch (error) {
-      setAddError(
-        error instanceof Error ? error.message : "Unable to add this title.",
-      );
+      const result = await addMediaToCollection(formData);
+      if (result.error) setAddError(result.error);
+      else router.refresh();
+    } catch (cause) {
+      Sentry.captureException(cause);
+      setAddError("Unable to add this title.");
     } finally {
       setAddingKey("");
     }
-  }
-
-  async function handleMutation(
-    action: (formData: FormData) => Promise<void>,
-    formData: FormData,
-  ) {
-    await action(formData);
-    router.refresh();
   }
 
   return (
@@ -157,17 +155,19 @@ export function CollectionManager({
           <CardTitle>Create collection</CardTitle>
         </CardHeader>
         <CardContent>
-          <form
-            action={(formData) => handleMutation(createCollection, formData)}
-            className="grid gap-4 md:grid-cols-2"
-          >
-            <Field label="Name" name="name" required />
-            <Field
+          <form onSubmit={handleCreate} className="grid gap-4 md:grid-cols-2">
+            <FormField id="name-new" label="Name" name="name" required />
+            <FormField
+              id="slug-new"
               label="Slug"
               name="slug"
               placeholder="Optional, generated from name"
             />
-            <Field label="Cover image URL or TMDB path" name="coverImageUrl" />
+            <FormField
+              id="coverImageUrl-new"
+              label="Cover image URL or TMDB path"
+              name="coverImageUrl"
+            />
             <label className="grid gap-2 md:col-span-2">
               <Label htmlFor="description">Description</Label>
               <Textarea id="description" name="description" required />
@@ -177,9 +177,12 @@ export function CollectionManager({
               id="genres-new"
               className="md:col-span-2"
             />
-            <Button type="submit" className="w-fit">
-              Create collection
-            </Button>
+            <div className="flex flex-col gap-2 md:col-span-2">
+              <Button type="submit" className="w-fit" disabled={create.pending}>
+                Create collection
+              </Button>
+              <FormError error={create.error} />
+            </div>
           </form>
         </CardContent>
       </Card>
@@ -220,12 +223,8 @@ export function CollectionManager({
               {searching ? "Searching..." : "Search TMDB"}
             </Button>
           </form>
-          {searchError ? (
-            <p className="text-sm text-destructive">{searchError}</p>
-          ) : null}
-          {addError ? (
-            <p className="text-sm text-destructive">{addError}</p>
-          ) : null}
+          <FormError error={searchError} />
+          <FormError error={addError} />
           {searchResults.map((result) => (
             <div
               key={`${result.mediaType}-${result.id}`}
@@ -294,7 +293,6 @@ export function CollectionManager({
         <ManagedCollection
           key={`${activeCollection.id}-${activeCollection.name}-${activeCollection.slug}-${(activeCollection.genres ?? []).join(",")}-${activeCollection.media.map((item) => `${item.id}:${item.seasonGroups.map((group) => `${group.id}-${group.seasonNumbers.join(".")}`).join("|")}`).join(",")}`}
           collection={activeCollection}
-          handleMutation={handleMutation}
         />
       ) : null}
       {!collections.length ? (
@@ -311,16 +309,40 @@ export function CollectionManager({
   );
 }
 
-function ManagedCollection({
-  collection,
-  handleMutation,
+// A form around one action on existing rows. Its error shows inside the form.
+function ActionForm({
+  action,
+  fields,
+  confirmation,
+  className,
+  children,
 }: {
-  collection: ManagerCollection;
-  handleMutation: (
-    action: (formData: FormData) => Promise<void>,
-    formData: FormData,
-  ) => Promise<void>;
+  action: ManagerAction;
+  fields: Record<string, string>;
+  confirmation?: string;
+  className?: string;
+  children: (pending: boolean) => ReactNode;
 }) {
+  const { pending, error, run } = useManagerAction();
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (confirmation && !window.confirm(confirmation)) return;
+    run(action, new FormData(event.currentTarget));
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className={className}>
+      {Object.entries(fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      {children(pending)}
+      <FormError error={error} />
+    </form>
+  );
+}
+
+function ManagedCollection({ collection }: { collection: ManagerCollection }) {
   const router = useRouter();
   const initialEntries = buildEntries(collection.media);
   const [entries, setEntries] = useState(initialEntries);
@@ -337,8 +359,12 @@ function ManagedCollection({
   };
   const [draft, setDraft] = useState(initialDraft);
   const [genres, setGenres] = useState<string[]>(collection.genres ?? []);
-  const setDraftField = (key: keyof typeof initialDraft) => (value: string) =>
-    setDraft((current) => ({ ...current, [key]: value }));
+  const setDraftField =
+    (key: keyof typeof initialDraft) =>
+    ({
+      target: { value },
+    }: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setDraft((current) => ({ ...current, [key]: value }));
   const collectionChanged =
     draft.name !== initialDraft.name ||
     draft.slug !== initialDraft.slug ||
@@ -352,53 +378,64 @@ function ManagedCollection({
         <CardTitle>{collection.name}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
-        <form
-          action={(formData) => handleMutation(updateCollection, formData)}
+        <ActionForm
+          action={updateCollection}
+          fields={{ id: collection.id }}
           className="grid gap-4 md:grid-cols-2"
         >
-          <input type="hidden" name="id" value={collection.id} />
-          <Field
-            label="Name"
-            name="name"
-            value={draft.name}
-            onChange={setDraftField("name")}
-            required
-          />
-          <Field
-            label="Slug"
-            name="slug"
-            value={draft.slug}
-            onChange={setDraftField("slug")}
-            required
-          />
-          <Field
-            label="Cover image"
-            name="coverImageUrl"
-            value={draft.coverImageUrl}
-            onChange={setDraftField("coverImageUrl")}
-          />
-          <label className="grid gap-2 md:col-span-2">
-            <Label htmlFor={`description-${collection.id}`}>Description</Label>
-            <Textarea
-              id={`description-${collection.id}`}
-              name="description"
-              value={draft.description}
-              onChange={(event) =>
-                setDraftField("description")(event.target.value)
-              }
-              required
-            />
-          </label>
-          <GenreMultiselect
-            id={`genres-${collection.id}`}
-            defaultValue={collection.genres}
-            onValueChange={setGenres}
-            className="md:col-span-2"
-          />
-          <Button type="submit" className="w-fit" disabled={!collectionChanged}>
-            Save changes
-          </Button>
-        </form>
+          {(pending) => (
+            <>
+              <FormField
+                id={`name-${collection.id}`}
+                label="Name"
+                name="name"
+                value={draft.name}
+                onChange={setDraftField("name")}
+                required
+              />
+              <FormField
+                id={`slug-${collection.id}`}
+                label="Slug"
+                name="slug"
+                value={draft.slug}
+                onChange={setDraftField("slug")}
+                required
+              />
+              <FormField
+                id={`coverImageUrl-${collection.id}`}
+                label="Cover image"
+                name="coverImageUrl"
+                value={draft.coverImageUrl}
+                onChange={setDraftField("coverImageUrl")}
+              />
+              <label className="grid gap-2 md:col-span-2">
+                <Label htmlFor={`description-${collection.id}`}>
+                  Description
+                </Label>
+                <Textarea
+                  id={`description-${collection.id}`}
+                  name="description"
+                  value={draft.description}
+                  onChange={setDraftField("description")}
+                  required
+                />
+              </label>
+              <GenreMultiselect
+                id={`genres-${collection.id}`}
+                defaultValue={collection.genres}
+                onValueChange={setGenres}
+                className="md:col-span-2"
+              />
+              <Button
+                type="submit"
+                className="w-fit"
+                disabled={!collectionChanged || pending}
+              >
+                Save changes
+              </Button>
+            </>
+          )}
+        </ActionForm>
         <div className="flex flex-col gap-4 border-t border-foreground/10 pt-6">
           <h3 className="font-medium">Media order</h3>
           {entries.map((entry, index) => {
@@ -428,7 +465,7 @@ function ManagedCollection({
                 <span className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] truncate sm:basis-0">
                   {entry.title}
                   {entry.seasonNumbers.length
-                    ? ` (${formatSeasonRange(entry.seasonNumbers)})`
+                    ? ` (${formatSeasonLabel(entry.seasonNumbers)})`
                     : ""}
                 </span>
                 {media.mediaType === "TV" &&
@@ -444,35 +481,28 @@ function ManagedCollection({
                   />
                 ) : null}
                 {isFirstGroup ? (
-                  <form
-                    action={(formData) =>
-                      handleMutation(setMediaRecommended, formData)
-                    }
+                  <ActionForm
+                    action={setMediaRecommended}
+                    fields={{
+                      collectionId: collection.id,
+                      mediaItemId: entry.mediaItemId,
+                      recommended: String(!media.isRecommended),
+                    }}
                   >
-                    <input
-                      type="hidden"
-                      name="collectionId"
-                      value={collection.id}
-                    />
-                    <input
-                      type="hidden"
-                      name="mediaItemId"
-                      value={entry.mediaItemId}
-                    />
-                    <input
-                      type="hidden"
-                      name="recommended"
-                      value={String(!media.isRecommended)}
-                    />
-                    <RecommendButton recommended={media.isRecommended} />
-                  </form>
+                    {(pending) => (
+                      <RecommendButton
+                        recommended={media.isRecommended}
+                        pending={pending}
+                      />
+                    )}
+                  </ActionForm>
                 ) : null}
                 <Button
                   type="button"
                   size="icon-sm"
                   variant="ghost"
                   disabled={index === 0}
-                  onClick={() => setEntries(move(entries, index, -1))}
+                  onClick={() => setEntries(moveItem(entries, index, -1))}
                   title="Move up"
                 >
                   ↑
@@ -482,30 +512,29 @@ function ManagedCollection({
                   size="icon-sm"
                   variant="ghost"
                   disabled={index === entries.length - 1}
-                  onClick={() => setEntries(move(entries, index, 1))}
+                  onClick={() => setEntries(moveItem(entries, index, 1))}
                   title="Move down"
                 >
                   ↓
                 </Button>
-                <form
-                  action={(formData) =>
-                    handleMutation(removeMediaFromCollection, formData)
-                  }
+                <ActionForm
+                  action={removeMediaFromCollection}
+                  fields={{
+                    collectionId: collection.id,
+                    mediaItemId: entry.mediaItemId,
+                  }}
                 >
-                  <input
-                    type="hidden"
-                    name="collectionId"
-                    value={collection.id}
-                  />
-                  <input
-                    type="hidden"
-                    name="mediaItemId"
-                    value={entry.mediaItemId}
-                  />
-                  <Button type="submit" size="sm" variant="destructive">
-                    Remove
-                  </Button>
-                </form>
+                  {(pending) => (
+                    <Button
+                      type="submit"
+                      size="sm"
+                      variant="destructive"
+                      disabled={pending}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </ActionForm>
               </div>
             );
           })}
@@ -519,25 +548,29 @@ function ManagedCollection({
             <p className="text-sm text-muted-foreground">No media assigned.</p>
           )}
         </div>
-        <form
-          action={(formData) => handleMutation(deleteCollection, formData)}
-          onSubmit={(event) => {
-            if (!window.confirm(`Delete ${collection.name}?`))
-              event.preventDefault();
-          }}
+        <ActionForm
+          action={deleteCollection}
+          fields={{ id: collection.id }}
+          confirmation={`Delete ${collection.name}?`}
         >
-          <input type="hidden" name="id" value={collection.id} />
-          <Button type="submit" variant="destructive">
-            Delete collection
-          </Button>
-        </form>
+          {(pending) => (
+            <Button type="submit" variant="destructive" disabled={pending}>
+              Delete collection
+            </Button>
+          )}
+        </ActionForm>
       </CardContent>
     </Card>
   );
 }
 
-function RecommendButton({ recommended }: { recommended: boolean }) {
-  const { pending } = useFormStatus();
+function RecommendButton({
+  recommended,
+  pending,
+}: {
+  recommended: boolean;
+  pending: boolean;
+}) {
   return (
     <Button
       type="submit"
@@ -561,9 +594,8 @@ function MediaOrderForm({
   entries: ManagerEntry[];
   changed: boolean;
 }) {
-  const router = useRouter();
-  const [isSaving, startSaving] = useTransition();
-  const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
+  const { pending: isSaving, error, run } = useManagerAction();
+  const [saved, setSaved] = useState(false);
 
   function saveOrder() {
     const formData = new FormData();
@@ -572,16 +604,13 @@ function MediaOrderForm({
       "mediaKeys",
       JSON.stringify(entries.map((entry) => entry.key)),
     );
-    setStatus("idle");
-    startSaving(async () => {
-      try {
-        await reorderCollectionMedia(formData);
-        setStatus("saved");
-        router.refresh();
-      } catch {
-        setStatus("error");
-      }
-    });
+    setSaved(false);
+    run(
+      reorderCollectionMedia,
+      formData,
+      () => setSaved(true),
+      "Could not save the media order. Please try again.",
+    );
   }
 
   return (
@@ -592,20 +621,12 @@ function MediaOrderForm({
         disabled={!changed || isSaving}
         onClick={saveOrder}
       >
-        {isSaving
-          ? "Saving..."
-          : status === "saved"
-            ? "Saved"
-            : "Save media order"}
+        {isSaving ? "Saving..." : saved ? "Saved" : "Save media order"}
       </Button>
-      {status === "saved" ? (
+      {saved ? (
         <output className="text-sm text-foreground">Media order saved.</output>
       ) : null}
-      {status === "error" ? (
-        <p className="text-sm text-destructive" role="alert">
-          Could not save the media order. Please try again.
-        </p>
-      ) : null}
+      <FormError error={error} />
     </div>
   );
 }
@@ -644,53 +665,4 @@ function buildEntries(media: ManagerMedia[]): ManagerEntry[] {
           ],
     )
     .sort((left, right) => left.displayOrder - right.displayOrder);
-}
-
-function formatSeasonRange(seasons: number[]) {
-  if (seasons.length === 1) {
-    return seasons[0] === 0 ? "Specials" : `Season ${seasons[0]}`;
-  }
-  return `Seasons ${seasons[0]}-${seasons[seasons.length - 1]}`;
-}
-
-function Field({
-  label,
-  name,
-  defaultValue,
-  value,
-  onChange,
-  placeholder,
-  required,
-}: {
-  label: string;
-  name: string;
-  defaultValue?: string;
-  value?: string;
-  onChange?: (value: string) => void;
-  placeholder?: string;
-  required?: boolean;
-}) {
-  return (
-    <label className="grid gap-2">
-      <Label htmlFor={`${name}-${defaultValue ?? "new"}`}>{label}</Label>
-      <Input
-        id={`${name}-${defaultValue ?? "new"}`}
-        name={name}
-        value={onChange ? value : undefined}
-        defaultValue={onChange ? undefined : defaultValue}
-        onChange={
-          onChange ? (event) => onChange(event.target.value) : undefined
-        }
-        placeholder={placeholder}
-        required={required}
-      />
-    </label>
-  );
-}
-
-function move<T>(items: T[], index: number, offset: number) {
-  const next = [...items];
-  const target = index + offset;
-  [next[index], next[target]] = [next[target], next[index]];
-  return next;
 }
